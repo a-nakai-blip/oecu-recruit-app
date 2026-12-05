@@ -1,2 +1,2 @@
-# -oecu-recruit-app
+# oecu-recruit-app
 男バスリクルートアプリ実体
