@@ -26,7 +26,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.7</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.8</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -49,10 +49,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="f12 toolbar">
 <button class="primary" onclick="saveSchool()">保存</button>
 <button onclick="prepareSchoolChatGPT()">① ChatGPT調査用をコピー</button>
-<div style="flex:1 1 100%;display:flex;gap:8px;align-items:center">
-  <input id="schoolResultLink" type="url" placeholder="② ChatGPTが返したJSONリンクを貼り付け" style="flex:1">
-  <button type="button" onclick="importChatGPTResultLink('school')">リンクから反映</button>
-</div>
+<button class="primary" type="button" onclick="importChatGPTClipboard('school')">② クリップボードから反映</button>
 <label style="display:inline-block;margin:0"><input type="file" id="schoolResultFile" accept=".json,.txt,application/json,text/plain" onchange="importChatGPTResultFile(event,'school')" style="display:none"><button type="button" onclick="document.getElementById('schoolResultFile').click()">② JSONファイルを読み込む</button></label>
 <button onclick="openJsonPaste('school')">予備：JSONを貼り付け</button>
 <span class="pill" id="aiSchoolState">未反映</span>
@@ -82,10 +79,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
   <div class="toolbar" style="margin-top:10px">
     <button type="button" onclick="clearHandCanvas()">手書きをクリア</button>
     <button type="button" onclick="prepareVisitChatGPT()">① ChatGPT整理用を作成</button>
-<div style="flex:1 1 100%;display:flex;gap:8px;align-items:center">
-  <input id="visitResultLink" type="url" placeholder="② ChatGPTが返したJSONリンクを貼り付け" style="flex:1">
-  <button type="button" onclick="importChatGPTResultLink('visit')">リンクから反映</button>
-</div>
+<button class="primary" type="button" onclick="importChatGPTClipboard('visit')">② クリップボードから反映</button>
 <label style="display:inline-block;margin:0"><input type="file" id="visitResultFile" accept=".json,.txt,application/json,text/plain" onchange="importChatGPTResultFile(event,'visit')" style="display:none"><button type="button" onclick="document.getElementById('visitResultFile').click()">② JSONファイルを読み込む</button></label>
 <button type="button" onclick="openJsonPaste('visit')">予備：JSONを貼り付け</button>
   </div>
@@ -140,10 +134,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <h2>ChatGPT検索結果を取り込む</h2>
 <p class="note" id="chatgptReturnText">ChatGPTから戻りました。作成されたJSONファイルを選択してください。</p>
 <div class="toolbar">
-<div style="flex:1 1 100%;display:flex;gap:8px">
-<input id="returnResultLink" type="url" placeholder="ChatGPTが返したJSONリンクを貼り付け" style="flex:1">
-<button class="primary" type="button" onclick="importPendingChatGPTLink()">リンクから反映</button>
-</div>
+<button class="primary" type="button" onclick="importPendingChatGPTClipboard()">クリップボードから反映</button>
 <label style="display:inline-block;margin:0"><input type="file" id="returnResultFile" accept=".json,.txt,application/json,text/plain" onchange="importPendingChatGPTResult(event)" style="display:none"><button class="primary" type="button" onclick="document.getElementById('returnResultFile').click()">JSONファイルを選択</button></label>
 <button onclick="hideChatGPTReturnPanel()">後で</button>
 </div>
@@ -320,8 +311,8 @@ function showChatGPTReturnPanel(){
  if(!pending||!panel)return;
  panel.style.display='block';
  if(text)text.textContent=pending.mode==='school'
-   ?'ChatGPTから戻りました。高校検索結果のJSONファイルを選択すると、そのまま高校カードへ反映します。'
-   :'ChatGPTから戻りました。訪問整理結果のJSONファイルを選択すると、そのまま訪問ログへ反映します。';
+   ?'ChatGPTから戻りました。ChatGPTのJSONをコピー済みなら「クリップボードから反映」を押してください。'
+   :'ChatGPTから戻りました。ChatGPTのJSONをコピー済みなら「クリップボードから反映」を押してください。';
  panel.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function hideChatGPTReturnPanel(){const panel=document.getElementById('chatgptReturnPanel');if(panel)panel.style.display='none'}
@@ -351,9 +342,9 @@ function schoolResearchPrompt(name){
   '最後に次のJSONを作成してください。',
   '{"formal_name":"","team_profile":"","recent_results":"","notable_players":"","academic_match":"","basketball_match":"","recruit_summary":""}',
   '',
-  'そのJSONを data:application/json;charset=utf-8, で始まるデータURLに変換し、最後の行にそのURLだけを表示してください。',
-  'Recruit Boardへ貼り付けるため、URLの前後に説明文やMarkdownを付けないでください。',
-  '可能であればJSONファイルも oecu-school-research.json として添付してください。'
+  '検索結果の最後に、上記形式のJSONだけを1つのJSONコードブロックで表示してください。',
+  'Recruit Boardへコピーするため、JSONコードブロックの後には説明文を書かないでください。',
+  'JSONファイルの作成やダウンロードリンクは不要です。'
  ].join('\n');
 }
 function updateSchoolPromptPreview(){
@@ -398,9 +389,9 @@ function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};retur
  'JSONの内容は次の形式にしてください。',
  '{"raw_transcript":"","purpose":"","memo":"","candidates":"","next_action":""}',
  '',
- 'そのJSONを data:application/json;charset=utf-8, で始まるデータURLに変換し、最後の行にそのURLだけを表示してください。',
- 'Recruit Boardへ貼り付けるため、URLの前後に説明文やMarkdownを付けないでください。',
- '可能であればJSONファイルも oecu-visit-result.json として添付してください。'
+ '整理結果の最後に、上記形式のJSONだけを1つのJSONコードブロックで表示してください。',
+ 'Recruit Boardへコピーするため、JSONコードブロックの後には説明文を書かないでください。',
+ 'JSONファイルの作成やダウンロードリンクは不要です。'
 ].join('\n')}
 function canvasBlob(){return new Promise(resolve=>handCanvas.toBlob(resolve,'image/png'))}
 async function prepareVisitChatGPT(){
@@ -436,43 +427,19 @@ function applyChatGPTResultData(d,mode){
    handStatus.textContent='ChatGPT結果を反映しました。内容確認後にログ追加してください。';
  }
 }
-function decodeJsonDataUrl(url){
- const value=String(url||'').trim();
- if(!value.startsWith('data:application/json'))return null;
- const comma=value.indexOf(',');
- if(comma<0)throw new Error('invalid data URL');
- const meta=value.slice(0,comma);
- const body=value.slice(comma+1);
- let text;
- if(/;base64/i.test(meta)){
-   const binary=atob(body.replace(/\s+/g,''));
-   const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
-   text=new TextDecoder().decode(bytes);
- }else{
-   text=decodeURIComponent(body);
- }
- return JSON.parse(cleanJsonText(text));
-}
-async function importChatGPTResultLink(mode){
- const input=document.getElementById(mode==='school'?'schoolResultLink':'visitResultLink');
- const url=String(input?.value||'').trim();
- if(!url)return alert('ChatGPTが返したJSONリンクを貼り付けてください。');
+async function importChatGPTClipboard(mode){
  try{
-   let data=decodeJsonDataUrl(url);
-   if(!data){
-     if(!/^https?:\/\//i.test(url))throw new Error('unsupported link');
-     const res=await fetch(url,{credentials:'include',cache:'no-store'});
-     if(!res.ok)throw new Error('HTTP '+res.status);
-     data=JSON.parse(cleanJsonText(await res.text()));
-   }
+   if(!navigator.clipboard?.readText)throw new Error('clipboard unsupported');
+   const text=await navigator.clipboard.readText();
+   if(!String(text||'').trim())throw new Error('empty clipboard');
+   const data=JSON.parse(cleanJsonText(text));
    applyChatGPTResultData(data,mode);
    clearPendingChatGPT();
    hideChatGPTReturnPanel();
-   if(input)input.value='';
-   alert((mode==='school'?'高校調査':'訪問整理')+'のJSONリンクを反映しました。内容を確認してください。');
+   alert((mode==='school'?'高校調査':'訪問整理')+'のJSONをクリップボードから反映しました。内容を確認してください。');
  }catch(e){
    console.error(e);
-   alert('このリンクからJSONを直接取得できませんでした。ChatGPTの生成ファイルリンクは期限切れやアクセス制限がある場合があります。data:application/json... 形式のリンクを使うか、JSONファイル読込を利用してください。');
+   alert('クリップボードのJSONを読み込めませんでした。ChatGPTのJSONコードブロックで「コピー」を押してから、もう一度お試しください。iPhoneでクリップボード許可が表示された場合は「許可」を選んでください。');
  }
 }
 function importChatGPTResultFile(event,mode){
@@ -494,13 +461,9 @@ function importChatGPTResultFile(event,mode){
  reader.readAsText(file);
  event.target.value='';
 }
-function importPendingChatGPTLink(){
+function importPendingChatGPTClipboard(){
  const pending=getPendingChatGPT();
- const mode=pending?.mode||'school';
- const source=document.getElementById('returnResultLink');
- const target=document.getElementById(mode==='school'?'schoolResultLink':'visitResultLink');
- if(target)target.value=source?.value||'';
- return importChatGPTResultLink(mode);
+ return importChatGPTClipboard(pending?.mode||'school');
 }
 function importPendingChatGPTResult(event){
  const pending=getPendingChatGPT();
@@ -672,7 +635,7 @@ Object.assign(window,{
  updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
  newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
  clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile,importPendingChatGPTResult,
- saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel,importChatGPTResultLink,importPendingChatGPTLink
+ saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel,importChatGPTClipboard,importPendingChatGPTClipboard
 });
 initHandCanvas();loadInitialData();restoreHandDraft();loadChatGPTFixedUrl();
 document.addEventListener('visibilitychange',()=>{
