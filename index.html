@@ -26,7 +26,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.6</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.7</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -524,7 +524,7 @@ function render(){
  const now=new Date(),limit=new Date(Date.now()+30*864e5);
  const ups=visits.filter(v=>v.type==='訪問予定'&&new Date(v.date)>=new Date(now.toDateString())&&new Date(v.date)<=limit).sort((a,b)=>a.date.localeCompare(b.date));
  mUpcoming.textContent=ups.length;upcoming.innerHTML=ups.length?ups.map(v=>'<div class="item"><b>'+esc(v.date)+' '+esc(v.school)+'</b><p>'+esc(v.memo||'')+'</p></div>').join(''):'<p class="muted">予定はありません。</p>';
- schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><button onclick="editSchool('+i+')">編集</button></div><p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'')+'</p><p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'')+'</p><p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p><p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p><p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p><p><b>総合判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'')+'</p></div>').join('');
+ schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><div class="toolbar"><button onclick="editSchool('+i+')">編集</button><button class="danger" onclick="deleteSchool('+i+')">削除</button></div></div><p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'')+'</p><p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'')+'</p><p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p><p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p><p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p><p><b>総合判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'')+'</p></div>').join('');
  const opts=schools.map(s=>'<option>'+esc(s.name)+'</option>').join('');vSchool.innerHTML=opts;pSchool.innerHTML=opts;updateVisitSchoolInfo();
  visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
  playerCards.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div class="row"><div><b>'+esc(p.name||'未入力')+'</b><div class="note">'+esc(p.school||'')+' / '+esc(p.grade||'')+' / '+esc(p.position||'')+'</div></div><button onclick="editPlayer('+i+')">編集</button></div><p>進学見込み <b>'+esc(p.uniProbability??'-')+'%</b> / 入部見込み <b>'+esc(p.clubProbability??'-')+'%</b></p><p class="note">'+esc(p.major||'志望未定')+'<br>次回 '+esc(p.followDate||'未設定')+' '+esc(p.nextAction||'')+'</p></div>').join(''):'<p class="muted">候補選手は未登録です。</p>';
@@ -568,6 +568,19 @@ function saveSchool(){
  if(!s.name)return alert('高校名を入力してください');
  if(editingSchool>=0)schools[editingSchool]=s;else schools.unshift(s);
  schoolEditor.style.display='none';
+ persist();
+}
+function deleteSchool(i){
+ const s=schools[i];
+ if(!s)return;
+ const linkedVisits=visits.filter(v=>v.school===s.name).length;
+ const linkedPlayers=players.filter(p=>p.school===s.name).length;
+ let msg='「'+s.name+'」の高校情報を削除しますか？';
+ if(linkedVisits||linkedPlayers){
+   msg+='\n\n関連する訪問ログ '+linkedVisits+'件、候補選手 '+linkedPlayers+'件は削除せず残します。';
+ }
+ if(!confirm(msg))return;
+ schools.splice(i,1);
  persist();
 }
 function searchSchoolWeb(){const q=sName.value.trim();if(!q)return alert('高校名を入力してください');['男子バスケットボール部 戦績','バスケットボール インターハイ ウインターカップ 新人戦','男子バスケットボール部 公式'].forEach(k=>window.open('https://www.google.com/search?q='+encodeURIComponent(q+' '+k),'_blank','noopener'))}
@@ -655,7 +668,7 @@ function importAll(e){
  e.target.value='';
 }
 Object.assign(window,{
- showTab,newSchool,editSchool,saveSchool,searchSchoolWeb,prepareSchoolChatGPT,updateSchoolPromptPreview,
+ showTab,newSchool,editSchool,saveSchool,deleteSchool,searchSchoolWeb,prepareSchoolChatGPT,updateSchoolPromptPreview,
  updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
  newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
  clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile,importPendingChatGPTResult,
