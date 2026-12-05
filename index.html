@@ -26,7 +26,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.3</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.4</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -118,6 +118,21 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="note" id="dataMeta" style="margin-top:8px">最新JSONを読み込んでください。</div>
 </div>
 </div>
+<div class="card span12"><h2>ChatGPT固定会話</h2>
+<p class="note">高校検索は毎回同じChatGPT会話を開きます。専用会話を1つ作成し、その会話を開いたときのURLを一度だけ登録してください。</p>
+<div class="form">
+<div class="f12"><label>ChatGPT固定会話URL</label><input id="chatgptFixedUrl" type="url" placeholder="https://chatgpt.com/c/..."></div>
+<div class="f12 toolbar"><button class="primary" onclick="saveChatGPTFixedUrl()">固定会話URLを保存</button><button onclick="openFixedChatGPT()">固定会話を開く</button><span class="pill" id="chatgptUrlState">未設定</span></div>
+</div>
+</div>
+<div class="card span12" id="chatgptReturnPanel" style="display:none;border:2px solid #173b64">
+<h2>ChatGPT検索結果を取り込む</h2>
+<p class="note" id="chatgptReturnText">ChatGPTから戻りました。作成されたJSONファイルを選択してください。</p>
+<div class="toolbar">
+<label style="display:inline-block;margin:0"><input type="file" id="returnResultFile" accept=".json,.txt,application/json,text/plain" onchange="importPendingChatGPTResult(event)" style="display:none"><button class="primary" type="button" onclick="document.getElementById('returnResultFile').click()">JSONファイルを選択</button></label>
+<button onclick="hideChatGPTReturnPanel()">後で</button>
+</div>
+</div>
 <div class="card span12"><h2>推奨運用</h2>
 <p>訪問準備：iCloudから最新JSONを読み込む → 高校情報を更新 → 必要ならChatGPTで事前調査。</p>
 <p>訪問中：iPad内へ自動保存しながら手書き・文字入力。ネット接続不要。</p>
@@ -131,6 +146,8 @@ const tabs=[['dashboard','ダッシュボード'],['schools','高校'],['visits'
 let schools=[],players=[],visits=[];
 const storeKey='oecuRecruitPrivateV1';
 const metaKey='oecuRecruitMetaV1';
+const chatgptUrlKey='oecuRecruitChatGPTFixedUrlV1';
+const pendingChatGPTKey='oecuRecruitPendingChatGPTV1';
 let dataDirty=false;
 let dataMeta={source_file:'',loaded_at:'',saved_at:'',exported_at:'',dirty:false};
 function showTab(id){document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}
@@ -237,7 +254,60 @@ function initHandCanvas(){
 }
 function clearHandCanvas(){handStrokes=[];currentStroke=null;localStorage.removeItem(handDraftKey);redrawHandStrokes();handStatus.textContent='手書きメモをクリアしました。'}
 function copyText(text){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return Promise.resolve()}
-function openChatGPT(){window.open('https://chatgpt.com/','_blank','noopener')}
+function loadChatGPTFixedUrl(){
+ const url=localStorage.getItem(chatgptUrlKey)||'';
+ const input=document.getElementById('chatgptFixedUrl');
+ const state=document.getElementById('chatgptUrlState');
+ if(input)input.value=url;
+ if(state)state.textContent=url?'設定済':'未設定';
+ return url;
+}
+function normalizeChatGPTUrl(raw){
+ const value=String(raw||'').trim();
+ if(!value)return '';
+ try{
+  const u=new URL(value);
+  if(u.hostname!=='chatgpt.com'&&u.hostname!=='www.chatgpt.com')return '';
+  return u.href;
+ }catch{return ''}
+}
+function saveChatGPTFixedUrl(){
+ const input=document.getElementById('chatgptFixedUrl');
+ const url=normalizeChatGPTUrl(input?.value||'');
+ if(!url)return alert('ChatGPTの会話URLを入力してください。例: https://chatgpt.com/c/...');
+ localStorage.setItem(chatgptUrlKey,url);
+ chatgptUrlState.textContent='設定済';
+ alert('固定会話URLを保存しました。以後の高校検索はこの会話を開きます。');
+}
+function openFixedChatGPT(){
+ const url=loadChatGPTFixedUrl();
+ if(!url){
+  showTab('data');
+  setTimeout(()=>document.getElementById('chatgptFixedUrl')?.focus(),100);
+  return alert('先に「データ」画面でChatGPT固定会話URLを登録してください。');
+ }
+ window.open(url,'oecuRecruitChatGPT');
+}
+function setPendingChatGPT(mode){
+ localStorage.setItem(pendingChatGPTKey,JSON.stringify({mode,started_at:new Date().toISOString()}));
+}
+function clearPendingChatGPT(){localStorage.removeItem(pendingChatGPTKey)}
+function getPendingChatGPT(){
+ try{return JSON.parse(localStorage.getItem(pendingChatGPTKey)||'null')}catch{return null}
+}
+function showChatGPTReturnPanel(){
+ const pending=getPendingChatGPT();
+ const panel=document.getElementById('chatgptReturnPanel');
+ const text=document.getElementById('chatgptReturnText');
+ if(!pending||!panel)return;
+ panel.style.display='block';
+ if(text)text.textContent=pending.mode==='school'
+   ?'ChatGPTから戻りました。高校検索結果のJSONファイルを選択すると、そのまま高校カードへ反映します。'
+   :'ChatGPTから戻りました。訪問整理結果のJSONファイルを選択すると、そのまま訪問ログへ反映します。';
+ panel.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function hideChatGPTReturnPanel(){const panel=document.getElementById('chatgptReturnPanel');if(panel)panel.style.display='none'}
+function openChatGPT(){openFixedChatGPT()}
 function schoolResearchPrompt(name){
  const school=String(name||'').trim();
  if(!school)return '';
@@ -266,7 +336,22 @@ function updateSchoolPromptPreview(){
  const box=document.getElementById('schoolPromptPreview');
  if(box)box.value=schoolResearchPrompt(document.getElementById('sName')?.value||'');
 }
-async function prepareSchoolChatGPT(){const name=sName.value.trim();if(!name)return alert('高校名を入力してください');const prompt=schoolResearchPrompt(name);schoolPromptPreview.value=prompt;await copyText(prompt);aiSchoolState.textContent='コピー済';openChatGPT();alert('調査プロンプトをコピーしました。ChatGPTで実行し、作成された oecu-school-research.json をファイルAppへ保存してください。Recruit Boardでは「② JSONファイルを読み込む」から反映できます。')}
+async function prepareSchoolChatGPT(){
+ const name=sName.value.trim();
+ if(!name)return alert('高校名を入力してください');
+ const fixed=loadChatGPTFixedUrl();
+ if(!fixed){
+   showTab('data');
+   setTimeout(()=>document.getElementById('chatgptFixedUrl')?.focus(),100);
+   return alert('最初にChatGPT固定会話URLを登録してください。登録は1回だけです。');
+ }
+ const prompt=schoolResearchPrompt(name);
+ schoolPromptPreview.value=prompt;
+ await copyText(prompt);
+ setPendingChatGPT('school');
+ aiSchoolState.textContent='ChatGPT検索中';
+ window.open(fixed,'oecuRecruitChatGPT');
+}
 function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};return [
  '添付する手書きメモ画像をGPT-5.6で読み取って、大学男子バスケットボール部の高校訪問記録として整理してください。',
  '',
@@ -293,10 +378,13 @@ function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};retur
 function canvasBlob(){return new Promise(resolve=>handCanvas.toBlob(resolve,'image/png'))}
 async function prepareVisitChatGPT(){
  if(!handStrokes.length)return alert('手書きメモがありません。');
+ const fixed=loadChatGPTFixedUrl();
+ if(!fixed){showTab('data');setTimeout(()=>document.getElementById('chatgptFixedUrl')?.focus(),100);return alert('最初にChatGPT固定会話URLを登録してください。登録は1回だけです。');}
  await copyText(visitPrompt());
+ setPendingChatGPT('visit');
  const blob=await canvasBlob();const file=new File([blob],'visit-handwriting-'+(vDate.value||new Date().toISOString().slice(0,10))+'.png',{type:'image/png'});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'訪問手書きメモ'});aiVisitState.textContent='共有済';alert('整理用プロンプトはコピー済みです。ChatGPTで画像を添付して実行し、作成された oecu-visit-result.json をファイルAppへ保存してください。');return}catch(e){if(e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);openChatGPT();aiVisitState.textContent='ChatGPT用作成済';alert('手書きPNGを保存し、整理用プロンプトをコピーしました。ChatGPTで実行し、作成された oecu-visit-result.json をファイルAppへ保存してください。');
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);window.open(fixed,'oecuRecruitChatGPT');aiVisitState.textContent='ChatGPT用作成済';alert('手書きPNGを保存し、整理用プロンプトをコピーしました。ChatGPTで実行し、作成された oecu-visit-result.json をファイルAppへ保存してください。');
 }
 function applyChatGPTResultData(d,mode){
  if(mode==='school'){
@@ -329,6 +417,8 @@ function importChatGPTResultFile(event,mode){
    try{
      const data=JSON.parse(cleanJsonText(reader.result));
      applyChatGPTResultData(data,mode);
+     clearPendingChatGPT();
+     hideChatGPTReturnPanel();
      alert((mode==='school'?'高校調査':'訪問整理')+'のJSONファイルを反映しました。内容を確認してください。');
    }catch(e){
      console.error(e);
@@ -338,13 +428,20 @@ function importChatGPTResultFile(event,mode){
  reader.readAsText(file);
  event.target.value='';
 }
+function importPendingChatGPTResult(event){
+ const pending=getPendingChatGPT();
+ const mode=pending?.mode||'school';
+ return importChatGPTResultFile(event,mode);
+}
 let jsonPasteMode='school';
 function openJsonPaste(mode){jsonPasteMode=mode;jsonPasteTitle.textContent=mode==='school'?'高校調査JSONを反映':'訪問整理JSONを反映';jsonPasteInput.value='';jsonPasteGate.style.display='flex';setTimeout(()=>jsonPasteInput.focus(),50)}
 function closeJsonPaste(){jsonPasteGate.style.display='none'}
 function cleanJsonText(text){return String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')}
 function applyChatGPTJson(){
- let d;try{d=JSON.parse(cleanJsonText(jsonPasteInput.value))}catch(e){return alert('これは貼り付け方式のエラーです。JSONファイルを使う場合は「② JSONファイルを読み込む」を押してください。貼り付ける場合はJSON部分だけを貼り付けてください。')}
+ let d;try{d=JSON.parse(cleanJsonText(jsonPasteInput.value))}catch(e){return alert('これは「貼り付け」方式です。JSONファイルを使う場合は「② JSONファイルを読み込む」を押してください。貼り付ける場合はJSON部分だけを貼り付けてください。')}
  applyChatGPTResultData(d,jsonPasteMode);
+ clearPendingChatGPT();
+ hideChatGPTReturnPanel();
  closeJsonPaste();
 }
 function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -444,9 +541,18 @@ Object.assign(window,{
  showTab,newSchool,editSchool,saveSchool,searchSchoolWeb,prepareSchoolChatGPT,updateSchoolPromptPreview,
  updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
  newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
- clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile
+ clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile,importPendingChatGPTResult,
+ saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel
 });
-initHandCanvas();loadInitialData();restoreHandDraft();
+initHandCanvas();loadInitialData();restoreHandDraft();loadChatGPTFixedUrl();
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&getPendingChatGPT()){
+   setTimeout(()=>{showTab(getPendingChatGPT()?.mode==='school'?'schools':'visits');showChatGPTReturnPanel();},250);
+ }
+});
+window.addEventListener('pageshow',()=>{
+ if(getPendingChatGPT())setTimeout(()=>{showTab(getPendingChatGPT()?.mode==='school'?'schools':'visits');showChatGPTReturnPanel();},250);
+});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
 </script>
 </body></html>
