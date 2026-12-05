@@ -26,7 +26,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.4</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.5</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -40,9 +40,12 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="card span12"><div class="row"><h2>高校情報</h2><button class="primary" onclick="newSchool()">＋ 高校追加</button></div><div id="schoolCards" class="cards"></div></div>
 <div class="card span12" id="schoolEditor" style="display:none"><h2>高校カード編集</h2><div class="form">
 <div class="f6"><label>高校名（表示名）</label><input id="sName" oninput="updateSchoolPromptPreview()"></div><div class="f6"><label>正式校名</label><input id="sFormalName" placeholder="AI検索で自動入力"></div><div class="f12"><label>ChatGPTへ渡す検索文</label><textarea id="schoolPromptPreview" readonly style="min-height:120px;background:#f8fafc"></textarea><div class="note">高校名を入力すると自動生成されます。そのままコピーしてChatGPTへ渡せます。</div></div><div class="f3"><label>優先度</label><select id="sTier"><option>最重要パイプ</option><option>最重点</option><option selected>重点</option><option>観察</option></select></div>
-<div class="f6"><label>チーム体制</label><textarea id="sSystem"></textarea></div><div class="f6"><label>特徴</label><textarea id="sFeature"></textarea></div>
-<div class="f6"><label>戦績</label><textarea id="sResults"></textarea></div><div class="f6"><label>リクルート観点</label><textarea id="sAngle"></textarea></div>
-<div class="f12"><label>情報源URL（1行1件）</label><textarea id="sSources"></textarea></div>
+<div class="f6"><label>チーム概要</label><textarea id="sProfile" placeholder="強さ・スタイル・育成環境を簡潔に"></textarea></div>
+<div class="f6"><label>直近戦績</label><textarea id="sResults" placeholder="直近2〜3年の主要大会のみ"></textarea></div>
+<div class="f6"><label>注目選手</label><textarea id="sNotable" placeholder="公開情報で確認できる選手のみ"></textarea></div>
+<div class="f6"><label>本学 学科・専攻とのマッチング</label><textarea id="sAcademicMatch"></textarea></div>
+<div class="f6"><label>男子バスケットボール部とのマッチング</label><textarea id="sBasketMatch"></textarea></div>
+<div class="f6"><label>総合リクルート判断</label><textarea id="sRecruitSummary"></textarea></div>
 <div class="f12 toolbar">
 <button class="primary" onclick="saveSchool()">保存</button>
 <button onclick="prepareSchoolChatGPT()">① ChatGPT調査用をコピー</button>
@@ -59,7 +62,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="f12"><label>高校</label><select id="vSchool" onchange="updateVisitSchoolInfo()"></select></div>
 </div>
 <div id="visitSchoolInfo" class="item" style="margin-top:12px">
-<p class="muted">高校を選択すると、チーム体制・特徴・戦績・リクルート観点が表示されます。</p>
+<p class="muted">高校を選択すると、リクルート判断に必要な要点だけを表示します。</p>
 </div>
 </div>
 
@@ -267,14 +270,17 @@ function normalizeChatGPTUrl(raw){
  if(!value)return '';
  try{
   const u=new URL(value);
-  if(u.hostname!=='chatgpt.com'&&u.hostname!=='www.chatgpt.com')return '';
+  const hostOk=u.hostname==='chatgpt.com'||u.hostname==='www.chatgpt.com';
+  const chatOk=/^\/c\/[A-Za-z0-9_-]+/.test(u.pathname);
+  if(!hostOk||!chatOk)return '';
+  u.search='';u.hash='';
   return u.href;
  }catch{return ''}
 }
 function saveChatGPTFixedUrl(){
  const input=document.getElementById('chatgptFixedUrl');
  const url=normalizeChatGPTUrl(input?.value||'');
- if(!url)return alert('ChatGPTの会話URLを入力してください。例: https://chatgpt.com/c/...');
+ if(!url)return alert('ChatGPTの実際の会話URLを入力してください。URLは https://chatgpt.com/c/... の形式である必要があります。');
  localStorage.setItem(chatgptUrlKey,url);
  chatgptUrlState.textContent='設定済';
  alert('固定会話URLを保存しました。以後の高校検索はこの会話を開きます。');
@@ -286,7 +292,7 @@ function openFixedChatGPT(){
   setTimeout(()=>document.getElementById('chatgptFixedUrl')?.focus(),100);
   return alert('先に「データ」画面でChatGPT固定会話URLを登録してください。');
  }
- window.open(url,'oecuRecruitChatGPT');
+ window.location.href=url;
 }
 function setPendingChatGPT(mode){
  localStorage.setItem(pendingChatGPTKey,JSON.stringify({mode,started_at:new Date().toISOString()}));
@@ -312,24 +318,28 @@ function schoolResearchPrompt(name){
  const school=String(name||'').trim();
  if(!school)return '';
  return [
-  school+'の男子バスケットボール部についてウェブ検索してください。',
+  school+'の男子バスケットボール部についてGPT-5.6でウェブ検索してください。',
   '',
-  '次の項目を確認してください。',
-  '・チーム体制（顧問、コーチ、練習体制など、公開情報で確認できる範囲）',
-  '・最近の戦績（年度・大会名・結果）',
-  '・チームの特徴や競技スタイル',
-  '・注目すべき選手（氏名・学年・ポジション・実績など、公開情報で確認できる範囲）',
-  '・進路やリクルートを考える上で参考になる公開情報',
+  '目的は大学リクルートの事前判断です。情報を増やしすぎず、意思決定に必要な内容だけを抽出してください。',
   '',
-  '情報源は、高校公式サイト、都道府県高体連・バスケットボール協会、大会公式資料・公式PDFを優先してください。',
-  '男子部と女子部、同名校を混同しないでください。',
-  '確認できない内容は推測せず「確認できず」としてください。',
+  '確認する項目:',
+  '1. チーム概要: 強さ、競技スタイル、育成環境を3〜5文以内で要約',
+  '2. 直近戦績: 直近2〜3年の主要大会のみ。年度・大会名・到達ラウンドを簡潔に',
+  '3. 注目選手: 公開情報で確認できる選手のみ。氏名、学年、ポジション、身長、主な実績。確認できない項目は省略',
+  '4. 大阪電気通信大学の学科・専攻とのマッチング: 現在の大阪電気通信大学の学部・学科・専攻を公式情報で確認し、この高校の生徒に提案しやすい候補を最大3つ、理由付きで示す',
+  '5. 大阪電気通信大学男子バスケットボール部とのマッチング: 競技レベル、ポジション需要、継続的な成長可能性の観点から簡潔に評価',
+  '6. 総合リクルート判断: 訪問優先度と、訪問時に確認すべきポイントを3点以内で示す',
   '',
-  '最後に、確認した情報をUTF-8のJSONファイルとして作成し、ダウンロードできるファイルとして添付してください。',
+  '注意:',
+  '・男子部と女子部、同名校を混同しない',
+  '・事実と推測を分け、確認できない情報は作らない',
+  '・情報源URLはJSONに含めない',
+  '・長文にせず、各項目を簡潔にする',
+  '',
+  '最後にUTF-8のJSONファイルとして作成し、ダウンロードできるファイルとして添付してください。',
   'ファイル名は oecu-school-research.json としてください。',
-  'チャット本文には長い説明を書かず、JSONファイルを作成してください。',
-  'JSONの内容は次の形式にしてください。',
-  '{"formal_name":"","system":"","feature":"","results":"","notable_players":"","recruit_angle":"","sources":[]}'
+  'JSONは次の形式にしてください。',
+  '{"formal_name":"","team_profile":"","recent_results":"","notable_players":"","academic_match":"","basketball_match":"","recruit_summary":""}'
  ].join('\n');
 }
 function updateSchoolPromptPreview(){
@@ -350,17 +360,19 @@ async function prepareSchoolChatGPT(){
  await copyText(prompt);
  setPendingChatGPT('school');
  aiSchoolState.textContent='ChatGPT検索中';
- window.open(fixed,'oecuRecruitChatGPT');
+ window.location.href=fixed;
 }
 function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};return [
  '添付する手書きメモ画像をGPT-5.6で読み取って、大学男子バスケットボール部の高校訪問記録として整理してください。',
  '',
  '【高校情報】',
  '高校名: '+(s.name||vSchool.value||''),
- 'チーム体制: '+(s.system||''),
- '特徴: '+(s.feature||''),
- '戦績: '+(s.results||''),
- 'リクルート観点: '+(s.recruit_angle||s.angle||''),
+ 'チーム概要: '+(s.team_profile||s.system||s.feature||''),
+ '直近戦績: '+(s.recent_results||s.results||''),
+ '注目選手: '+(s.notable_players||''),
+ '学科・専攻マッチング: '+(s.academic_match||''),
+ '男子バス部マッチング: '+(s.basketball_match||''),
+ '総合リクルート判断: '+(s.recruit_summary||s.recruit_angle||s.angle||''),
  '',
  '【既存入力】',
  '今回の目的: '+vPurpose.value,
@@ -389,12 +401,12 @@ async function prepareVisitChatGPT(){
 function applyChatGPTResultData(d,mode){
  if(mode==='school'){
    sFormalName.value=d.formal_name||'';
-   sSystem.value=d.system||'';
-   sFeature.value=d.feature||'';
-   if(d.notable_players)sFeature.value+=(sFeature.value?'\n\n':'')+'【注目選手】\n'+d.notable_players;
-   sResults.value=d.results||'';
-   sAngle.value=d.recruit_angle||'';
-   sSources.value=Array.isArray(d.sources)?d.sources.join('\n'):'';
+   sProfile.value=d.team_profile||d.system||d.feature||'';
+   sResults.value=d.recent_results||d.results||'';
+   sNotable.value=d.notable_players||'';
+   sAcademicMatch.value=d.academic_match||'';
+   sBasketMatch.value=d.basketball_match||'';
+   sRecruitSummary.value=d.recruit_summary||d.recruit_angle||'';
    aiSchoolState.textContent='反映済・要確認';
  }else{
    if(d.purpose)vPurpose.value=d.purpose;
@@ -450,34 +462,77 @@ function render(){
  const now=new Date(),limit=new Date(Date.now()+30*864e5);
  const ups=visits.filter(v=>v.type==='訪問予定'&&new Date(v.date)>=new Date(now.toDateString())&&new Date(v.date)<=limit).sort((a,b)=>a.date.localeCompare(b.date));
  mUpcoming.textContent=ups.length;upcoming.innerHTML=ups.length?ups.map(v=>'<div class="item"><b>'+esc(v.date)+' '+esc(v.school)+'</b><p>'+esc(v.memo||'')+'</p></div>').join(''):'<p class="muted">予定はありません。</p>';
- schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><button onclick="editSchool('+i+')">編集</button></div><p><b>体制</b><br>'+esc(s.system||'')+'</p><p><b>特徴</b><br>'+esc(s.feature||'')+'</p><p><b>戦績</b><br>'+esc(s.results||'')+'</p><p><b>リクルート</b><br>'+esc(s.recruit_angle||s.angle||'')+'</p></div>').join('');
+ schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><button onclick="editSchool('+i+')">編集</button></div><p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'')+'</p><p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'')+'</p><p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p><p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p><p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p><p><b>総合判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'')+'</p></div>').join('');
  const opts=schools.map(s=>'<option>'+esc(s.name)+'</option>').join('');vSchool.innerHTML=opts;pSchool.innerHTML=opts;updateVisitSchoolInfo();
  visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
  playerCards.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div class="row"><div><b>'+esc(p.name||'未入力')+'</b><div class="note">'+esc(p.school||'')+' / '+esc(p.grade||'')+' / '+esc(p.position||'')+'</div></div><button onclick="editPlayer('+i+')">編集</button></div><p>進学見込み <b>'+esc(p.uniProbability??'-')+'%</b> / 入部見込み <b>'+esc(p.clubProbability??'-')+'%</b></p><p class="note">'+esc(p.major||'志望未定')+'<br>次回 '+esc(p.followDate||'未設定')+' '+esc(p.nextAction||'')+'</p></div>').join(''):'<p class="muted">候補選手は未登録です。</p>';
 }
 let editingSchool=-1;
-function newSchool(){editingSchool=-1;['sName','sFormalName','sSystem','sFeature','sResults','sAngle','sSources'].forEach(id=>document.getElementById(id).value='');updateSchoolPromptPreview();schoolEditor.style.display='block';schoolEditor.scrollIntoView({behavior:'smooth'})}
-function editSchool(i){editingSchool=i;const s=schools[i];sName.value=s.name||'';sFormalName.value=s.formal_name||'';sTier.value=s.tier||'重点';sSystem.value=s.system||'';sFeature.value=s.feature||'';sResults.value=s.results||'';sAngle.value=s.recruit_angle||s.angle||'';sSources.value=(s.sources||[]).join('\n');updateSchoolPromptPreview();schoolEditor.style.display='block';schoolEditor.scrollIntoView({behavior:'smooth'})}
-function saveSchool(){const s={name:sName.value.trim(),formal_name:sFormalName.value.trim(),tier:sTier.value,system:sSystem.value.trim(),feature:sFeature.value.trim(),results:sResults.value.trim(),recruit_angle:sAngle.value.trim(),sources:sSources.value.split(/\n+/).map(x=>x.trim()).filter(Boolean),updated_at:new Date().toISOString()};if(!s.name)return alert('高校名を入力してください');if(editingSchool>=0)schools[editingSchool]=s;else schools.unshift(s);schoolEditor.style.display='none';persist()}
+function newSchool(){
+ editingSchool=-1;
+ ['sName','sFormalName','sProfile','sResults','sNotable','sAcademicMatch','sBasketMatch','sRecruitSummary'].forEach(id=>document.getElementById(id).value='');
+ updateSchoolPromptPreview();
+ schoolEditor.style.display='block';
+ schoolEditor.scrollIntoView({behavior:'smooth'});
+}
+function editSchool(i){
+ editingSchool=i;const s=schools[i];
+ sName.value=s.name||'';
+ sFormalName.value=s.formal_name||'';
+ sTier.value=s.tier||'重点';
+ sProfile.value=s.team_profile||s.system||s.feature||'';
+ sResults.value=s.recent_results||s.results||'';
+ sNotable.value=s.notable_players||'';
+ sAcademicMatch.value=s.academic_match||'';
+ sBasketMatch.value=s.basketball_match||'';
+ sRecruitSummary.value=s.recruit_summary||s.recruit_angle||s.angle||'';
+ updateSchoolPromptPreview();
+ schoolEditor.style.display='block';
+ schoolEditor.scrollIntoView({behavior:'smooth'});
+}
+function saveSchool(){
+ const s={
+  name:sName.value.trim(),
+  formal_name:sFormalName.value.trim(),
+  tier:sTier.value,
+  team_profile:sProfile.value.trim(),
+  recent_results:sResults.value.trim(),
+  notable_players:sNotable.value.trim(),
+  academic_match:sAcademicMatch.value.trim(),
+  basketball_match:sBasketMatch.value.trim(),
+  recruit_summary:sRecruitSummary.value.trim(),
+  updated_at:new Date().toISOString()
+ };
+ if(!s.name)return alert('高校名を入力してください');
+ if(editingSchool>=0)schools[editingSchool]=s;else schools.unshift(s);
+ schoolEditor.style.display='none';
+ persist();
+}
 function searchSchoolWeb(){const q=sName.value.trim();if(!q)return alert('高校名を入力してください');['男子バスケットボール部 戦績','バスケットボール インターハイ ウインターカップ 新人戦','男子バスケットボール部 公式'].forEach(k=>window.open('https://www.google.com/search?q='+encodeURIComponent(q+' '+k),'_blank','noopener'))}
 function updateVisitSchoolInfo(){
  const box=document.getElementById('visitSchoolInfo');
  if(!box||!vSchool.value)return;
  const s=schools.find(x=>x.name===vSchool.value);
  if(!s){box.innerHTML='<p class="muted">高校情報がありません。</p>';return}
- const src=(s.sources||[]).map((u,i)=>'<div><a href="'+esc(u)+'" target="_blank" rel="noopener">情報源 '+(i+1)+'</a></div>').join('');
  box.innerHTML=
   '<div class="row"><div><b style="font-size:18px">'+esc(s.name)+'</b><div class="pill">'+esc(s.tier||'')+'</div></div><button onclick="showTab(\'schools\')">高校情報を編集</button></div>'+
-  '<p><b>チーム体制</b><br>'+esc(s.system||'未登録')+'</p>'+
-  '<p><b>チームの特徴</b><br>'+esc(s.feature||'未登録')+'</p>'+
-  '<p><b>近年戦績</b><br>'+esc(s.results||'未登録')+'</p>'+
-  '<p><b>リクルート観点</b><br>'+esc(s.recruit_angle||s.angle||'未登録')+'</p>'+
-  (src?'<p><b>情報源</b><br>'+src+'</p>':'');
+  '<p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'未登録')+'</p>'+
+  '<p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'未登録')+'</p>'+
+  '<p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p>'+
+  '<p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p>'+
+  '<p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p>'+
+  '<p><b>総合リクルート判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'未評価')+'</p>';
 }
 function copySchoolInfoToMemo(){
  const s=schools.find(x=>x.name===vSchool.value);
  if(!s)return;
- const block='【高校情報】\n体制：'+(s.system||'')+'\n特徴：'+(s.feature||'')+'\n戦績：'+(s.results||'')+'\nリクルート観点：'+(s.recruit_angle||s.angle||'')+'\n\n';
+ const block='【高校情報】\n'
+  +'概要：'+(s.team_profile||s.system||s.feature||'')+'\n'
+  +'直近戦績：'+(s.recent_results||s.results||'')+'\n'
+  +'注目選手：'+(s.notable_players||'')+'\n'
+  +'学科・専攻マッチ：'+(s.academic_match||'')+'\n'
+  +'男子バス部マッチ：'+(s.basketball_match||'')+'\n'
+  +'総合判断：'+(s.recruit_summary||s.recruit_angle||s.angle||'')+'\n\n';
  vMemo.value=block+vMemo.value;
 }
 function addVisit(){
