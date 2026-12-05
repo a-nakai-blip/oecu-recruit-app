@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b64">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app-icon.svg">
+<title>OECU Men's Basketball Recruit Board</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#162033;--muted:#667085;--line:#d7dee8;--navy:#173b64;--red:#b42318;--shadow:0 8px 24px rgba(25,45,75,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.95);border-bottom:1px solid var(--line);padding:12px 16px}.head{max-width:1350px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between}.brand{font-weight:800;color:var(--navy)}.brand small{display:block;color:var(--muted);font-weight:500}
+nav{display:flex;gap:6px;overflow:auto}button{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}button.primary{background:var(--navy);color:white;border-color:var(--navy)}button.danger{color:var(--red)}
+main{max-width:1350px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+section{display:none}section.active{display:block}.metric{font-size:30px;font-weight:850;color:var(--navy)}.muted,.note{color:var(--muted)}.note{font-size:12px}h2{margin:0 0 12px}.row{display:flex;gap:8px;justify-content:space-between;align-items:center}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.item{border:1px solid var(--line);border-radius:14px;padding:14px}.pill{display:inline-block;border-radius:999px;background:#eef2f6;padding:3px 8px;font-size:12px;font-weight:800}
+.form{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}.f3{grid-column:span 3}.f4{grid-column:span 4}.f6{grid-column:span 6}.f12{grid-column:span 12}label{font-size:12px;font-weight:700;color:#475467;display:block;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff}textarea{min-height:90px}
+.hand-panel{border:1px solid var(--line);border-radius:14px;padding:12px;background:#f8fafc}
+#handCanvas{width:100%;height:320px;display:block;background:white;border:1px solid var(--line);border-radius:12px;touch-action:none}
+.ai-status{font-size:12px;color:var(--muted);margin-top:8px}
+@media(min-width:851px){#visits .span5{grid-column:span 4}#visits .span7{grid-column:span 8}}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:800px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}th{background:#f0f4f9}.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:850px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.f3,.f4,.f6{grid-column:span 12}.head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<main>
+<section id="dashboard" class="active"><div class="grid">
+<div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
+<div class="card span3"><div class="muted">候補選手</div><div class="metric" id="mPlayers">0</div></div>
+<div class="card span3"><div class="muted">訪問ログ</div><div class="metric" id="mVisits">0</div></div>
+<div class="card span3"><div class="muted">今後30日の予定</div><div class="metric" id="mUpcoming">0</div></div>
+<div class="card span12"><h2>直近の訪問予定</h2><div id="upcoming"></div></div>
+</div></section>
+
+<section id="schools"><div class="grid">
+<div class="card span12"><div class="row"><h2>高校情報</h2><button class="primary" onclick="newSchool()">＋ 高校追加</button></div><div id="schoolCards" class="cards"></div></div>
+<div class="card span12" id="schoolEditor" style="display:none"><h2>高校カード編集</h2><div class="form">
+<div class="f6"><label>高校名（表示名）</label><input id="sName"></div><div class="f6"><label>正式校名</label><input id="sFormalName" placeholder="AI検索で自動入力"></div><div class="f3"><label>優先度</label><select id="sTier"><option>最重要パイプ</option><option>最重点</option><option selected>重点</option><option>観察</option></select></div>
+<div class="f6"><label>チーム体制</label><textarea id="sSystem"></textarea></div><div class="f6"><label>特徴</label><textarea id="sFeature"></textarea></div>
+<div class="f6"><label>戦績</label><textarea id="sResults"></textarea></div><div class="f6"><label>リクルート観点</label><textarea id="sAngle"></textarea></div>
+<div class="f12"><label>情報源URL（1行1件）</label><textarea id="sSources"></textarea></div>
+<div class="f12 toolbar"><button class="primary" onclick="saveSchool()">保存</button><button onclick="prepareSchoolChatGPT()">① ChatGPT調査用をコピー</button><button onclick="openJsonPaste('school')">② 結果JSONを反映</button><span class="pill" id="aiSchoolState">未反映</span></div>
+</div></div>
+</div></section>
+
+<section id="visits"><div class="grid">
+<div class="card span5"><h2>高校情報を見ながらメモ</h2>
+<div class="form">
+<div class="f12"><label>高校</label><select id="vSchool" onchange="updateVisitSchoolInfo()"></select></div>
+</div>
+<div id="visitSchoolInfo" class="item" style="margin-top:12px">
+<p class="muted">高校を選択すると、チーム体制・特徴・戦績・リクルート観点が表示されます。</p>
+</div>
+</div>
+
+<div class="card span7"><h2>訪問・視察メモ入力</h2><div class="form">
+<div class="f4"><label>日付</label><input id="vDate" type="date"></div><div class="f4"><label>種別</label><select id="vType"><option>訪問予定</option><option>訪問済</option><option>試合視察</option><option>顧問面談</option><option>練習見学</option><option>合同練習</option><option>電話・メール</option></select></div>
+<div class="f12"><label>今回の目的</label><textarea id="vPurpose" placeholder="例：顧問挨拶、2年生候補の確認、進路希望の聞き取り"></textarea></div>
+<div class="f12"><label>面談・視察メモ</label><textarea id="vMemo" placeholder="高校情報を確認しながら、選手・顧問・チームの状況を記録"></textarea></div>
+<div class="f12"><label>候補選手・気になった選手</label><textarea id="vCandidates" placeholder="氏名、学年、身長、ポジション、特徴、進路希望など"></textarea></div>
+<div class="f12"><label>次回アクション</label><textarea id="vNextAction" placeholder="例：練習見学を依頼、本人へ大学説明、保護者面談、1月に再訪"></textarea></div>
+<div class="f12 hand-panel">
+  <label>手書きメモ（Apple Pencil / マウス）</label>
+  <canvas id="handCanvas" width="1200" height="640"></canvas>
+  <div class="toolbar" style="margin-top:10px">
+    <button type="button" onclick="clearHandCanvas()">手書きをクリア</button>
+    <button type="button" onclick="prepareVisitChatGPT()">① ChatGPT整理用を作成</button><button type="button" onclick="openJsonPaste('visit')">② 結果JSONを反映</button>
+  </div>
+  <div class="ai-status" id="handStatus">筆跡は端末内に自動保存します。ChatGPTへ渡す時だけPNG化し、処理後は文字起こし結果だけを訪問ログへ保存します。</div>
+</div>
+<div class="f12 toolbar">
+  <button class="primary" onclick="addVisit()">ログ追加</button>
+  <button onclick="copySchoolInfoToMemo()">高校情報をメモへ引用</button>
+  <span class="pill" id="aiVisitState">AI未処理</span>
+</div>
+</div></div>
+
+<div class="card span12"><h2>訪問・視察ログ</h2><div id="visitTable"></div></div>
+</div></section>
+
+<section id="players"><div class="grid">
+<div class="card span12"><div class="row"><h2>候補選手</h2><button class="primary" onclick="newPlayer()">＋ 選手追加</button></div><div id="playerCards" class="cards"></div></div>
+<div class="card span12" id="playerEditor" style="display:none"><h2>選手カード</h2><div class="form">
+<input id="pId" type="hidden"><div class="f4"><label>氏名</label><input id="pName"></div><div class="f4"><label>高校</label><select id="pSchool"></select></div><div class="f4"><label>学年</label><select id="pGrade"><option>高校1年</option><option selected>高校2年</option><option>高校3年</option></select></div>
+<div class="f3"><label>身長</label><input id="pHeight" type="number"></div><div class="f3"><label>ポジション</label><select id="pPos"><option>PG</option><option>SG</option><option>SF</option><option>PF</option><option>C</option><option>複数</option></select></div>
+<div class="f3"><label>競技評価 1-5</label><input id="pSkill" type="number" min="1" max="5" value="3"></div><div class="f3"><label>本学関心 1-5</label><input id="pUni" type="number" min="1" max="5" value="3"></div>
+<div class="f3"><label>入部意欲 1-5</label><input id="pClub" type="number" min="1" max="5" value="3"></div><div class="f3"><label>保護者理解 1-5</label><input id="pParent" type="number" min="1" max="5" value="3"></div>
+<div class="f6"><label>志望学科・専攻</label><input id="pMajor"></div><div class="f6"><label>競合大学</label><input id="pCompetitors"></div>
+<div class="f6"><label>次回アクション</label><input id="pNext"></div><div class="f3"><label>次回フォロー日</label><input id="pFollow" type="date"></div>
+<div class="f12"><label>面談・手書きメモ書き起こし</label><textarea id="pNotes"></textarea></div>
+<div class="f12 toolbar"><button class="primary" onclick="savePlayer()">保存</button><button onclick="calcPlayer()">進学・入部見込みを計算</button><span class="pill" id="prediction">未計算</span></div>
+</div></div>
+</div></section>
+
+<section id="data"><div class="grid">
+<div class="card span12"><h2>iCloud JSON</h2>
+<p class="note">正本は iCloud Drive の <b>oecu-recruit-latest.json</b> とします。iPad内のlocalStorageは訪問中の作業キャッシュです。</p>
+<div class="toolbar">
+<label><input type="file" id="importFile" accept=".json,application/json" onchange="importAll(event)" style="display:none"><button class="primary" onclick="document.getElementById('importFile').click()">① 最新JSONを読み込む</button></label>
+<button class="primary" onclick="shareLatestJson()">② iCloudへ最新JSONを保存</button>
+<button onclick="exportAll()">JSONをダウンロード</button>
+<button class="danger" onclick="clearLocalData()">端末キャッシュをクリア</button>
+</div>
+<div class="item" style="margin-top:12px">
+<div><b>現在の状態</b> <span class="pill" id="syncState">未読込</span></div>
+<div class="note" id="dataMeta" style="margin-top:8px">最新JSONを読み込んでください。</div>
+</div>
+</div>
+<div class="card span12"><h2>推奨運用</h2>
+<p>訪問準備：iCloudから最新JSONを読み込む → 高校情報を更新 → 必要ならChatGPTで事前調査。</p>
+<p>訪問中：iPad内へ自動保存しながら手書き・文字入力。ネット接続不要。</p>
+<p>帰学後：ChatGPTで手書きを整理 → 訪問ログを保存 → 「iCloudへ最新JSONを保存」。</p>
+<p class="note">iPadOSの仕様上、PWAからiCloud上の同じファイルを完全自動で上書きすることはできません。共有シートで「ファイルに保存」を選び、同じフォルダへ保存してください。</p>
+</div>
+</div></section>
+<div id="jsonPasteGate" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.55);padding:24px;align-items:center;justify-content:center"><div class="card" style="width:min(760px,100%);max-height:90vh;overflow:auto"><div class="row"><h2 id="jsonPasteTitle">ChatGPT結果を反映</h2><button onclick="closeJsonPaste()">閉じる</button></div><p class="note">ChatGPTが返したJSONだけを貼り付けてください。フォームへ反映した後に内容を確認して保存します。</p><textarea id="jsonPasteInput" style="min-height:280px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></textarea><div class="toolbar" style="margin-top:10px"><button class="primary" onclick="applyChatGPTJson()">JSONをフォームへ反映</button></div></div></div></main>
+<script>
+const tabs=[['dashboard','ダッシュボード'],['schools','高校'],['visits','訪問ログ'],['players','選手'],['data','データ']];
+let schools=[],players=[],visits=[];
+const storeKey='oecuRecruitPrivateV1';
+const metaKey='oecuRecruitMetaV1';
+let dataDirty=false;
+let dataMeta={source_file:'',loaded_at:'',saved_at:'',exported_at:'',dirty:false};
+function showTab(id){document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}
+nav.innerHTML=tabs.map(t=>'<button onclick="showTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+async function loadInitialData(){
+  try{
+    const m=JSON.parse(localStorage.getItem(metaKey)||'null');
+    if(m)dataMeta=m;
+  }catch{}
+  const local=localStorage.getItem(storeKey);
+  if(local){
+    try{
+      const d=JSON.parse(local);
+      schools=d.schools||[];players=d.players||[];visits=d.visits||[];
+      dataDirty=Boolean(dataMeta.dirty);
+      syncState.textContent=dataDirty?'変更あり・iCloud未保存':'端末キャッシュ読込済';
+      dataStatus.textContent=dataDirty?'要iCloud保存':'同期済';
+    }catch(e){console.warn('localStorage read failed',e);schools=[];players=[];visits=[]}
+  }else{
+    schools=[];players=[];visits=[];
+    syncState.textContent='未読込';
+    dataStatus.textContent='未読込';
+  }
+  updateDataMeta();
+  render();
+}
+function updateDataMeta(){
+ const parts=[];
+ if(dataMeta.source_file)parts.push('読込元: '+dataMeta.source_file);
+ if(dataMeta.loaded_at)parts.push('読込: '+new Date(dataMeta.loaded_at).toLocaleString('ja-JP'));
+ if(dataMeta.saved_at)parts.push('iCloud保存操作: '+new Date(dataMeta.saved_at).toLocaleString('ja-JP'));
+ if(dataMeta.exported_at)parts.push('書出: '+new Date(dataMeta.exported_at).toLocaleString('ja-JP'));
+ const metaEl=document.getElementById('dataMeta');
+ if(metaEl)metaEl.textContent=parts.join(' / ')||'最新JSONを読み込んでください。';
+}
+function persist(shouldRender=true){
+  localStorage.setItem(storeKey,JSON.stringify({schools,players,visits}));
+  dataDirty=true;
+  dataMeta.dirty=true;
+  syncState.textContent='変更あり・iCloud未保存';
+  dataStatus.textContent='要iCloud保存';
+  localStorage.setItem(metaKey,JSON.stringify(dataMeta));
+  updateDataMeta();
+  if(shouldRender)render();
+}
+function clearLocalData(){
+  if(!confirm('このiPad内の作業キャッシュを消去しますか？iCloudのJSONは削除されません。先に最新JSONをiCloudへ保存してください。'))return;
+  localStorage.removeItem(storeKey);
+  localStorage.removeItem(metaKey);
+  schools=[];players=[];visits=[];dataDirty=false;dataMeta={source_file:'',loaded_at:'',saved_at:'',exported_at:'',dirty:false};
+  render();syncState.textContent='端末キャッシュなし';dataStatus.textContent='未読込';updateDataMeta();
+}
+function buildExportObject(){
+ return {version:4,exported_at:new Date().toISOString(),schools,players,visits};
+}
+function latestJsonFile(){
+ const json=JSON.stringify(buildExportObject(),null,2);
+ return new File([json],'oecu-recruit-latest.json',{type:'application/json'});
+}
+async function shareLatestJson(){
+ const file=latestJsonFile();
+ try{
+   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+     await navigator.share({files:[file],title:'OECU Recruit Board 最新JSON'});
+     if(confirm('共有シートで「ファイルに保存」を選び、iCloud Driveへ保存しましたか？')){
+       dataDirty=false;
+       dataMeta.dirty=false;
+       dataMeta.saved_at=new Date().toISOString();
+       localStorage.setItem(metaKey,JSON.stringify(dataMeta));
+       syncState.textContent='iCloud保存確認済';
+       dataStatus.textContent='同期済';
+       updateDataMeta();
+     }else{
+       syncState.textContent='変更あり・iCloud未保存';
+       dataStatus.textContent='要iCloud保存';
+     }
+     return;
+   }
+ }catch(e){
+   if(e?.name==='AbortError')return;
+   console.warn(e);
+ }
+ exportAll();
+ alert('共有シートを利用できないためJSONをダウンロードしました。ファイルAppからiCloud Driveへ保存してください。');
+}
+const handCanvas=document.getElementById('handCanvas');
+const handCtx=handCanvas.getContext('2d');
+const handDraftKey='oecuRecruitHandDraftV1';
+let handDrawing=false,handStrokes=[],currentStroke=null;
+function pointOnCanvas(e){const r=handCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*(handCanvas.width/r.width),y:(e.clientY-r.top)*(handCanvas.height/r.height)}}
+function redrawHandStrokes(){
+ handCtx.fillStyle='#fff';handCtx.fillRect(0,0,handCanvas.width,handCanvas.height);
+ handCtx.strokeStyle='#111827';handCtx.lineWidth=4;handCtx.lineCap='round';handCtx.lineJoin='round';
+ for(const s of handStrokes){if(!s.length)continue;handCtx.beginPath();handCtx.moveTo(s[0].x,s[0].y);for(let i=1;i<s.length;i++)handCtx.lineTo(s[i].x,s[i].y);handCtx.stroke()}
+}
+function saveHandDraft(){localStorage.setItem(handDraftKey,JSON.stringify({school:vSchool?.value||'',date:vDate?.value||'',strokes:handStrokes,updated_at:new Date().toISOString()}));handStatus.textContent='手書き下書きはこのiPad内に自動保存済みです。'}
+function restoreHandDraft(){try{const d=JSON.parse(localStorage.getItem(handDraftKey)||'null');if(d?.strokes?.length){handStrokes=d.strokes;redrawHandStrokes();handStatus.textContent='前回の手書き下書きを復元しました。'}}catch(e){console.warn(e)}}
+function initHandCanvas(){
+ redrawHandStrokes();
+ handCanvas.addEventListener('pointerdown',e=>{handDrawing=true;handCanvas.setPointerCapture(e.pointerId);const p=pointOnCanvas(e);currentStroke=[p];handStrokes.push(currentStroke);handCtx.beginPath();handCtx.moveTo(p.x,p.y)});
+ handCanvas.addEventListener('pointermove',e=>{if(!handDrawing)return;const p=pointOnCanvas(e);currentStroke.push(p);handCtx.lineTo(p.x,p.y);handCtx.stroke()});
+ handCanvas.addEventListener('pointerup',e=>{handDrawing=false;currentStroke=null;saveHandDraft();try{handCanvas.releasePointerCapture(e.pointerId)}catch{}});
+ handCanvas.addEventListener('pointercancel',()=>{handDrawing=false;currentStroke=null;saveHandDraft()});
+}
+function clearHandCanvas(){handStrokes=[];currentStroke=null;localStorage.removeItem(handDraftKey);redrawHandStrokes();handStatus.textContent='手書きメモをクリアしました。'}
+function copyText(text){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return Promise.resolve()}
+function openChatGPT(){window.open('https://chatgpt.com/','_blank','noopener')}
+function schoolResearchPrompt(name){return [
+ 'GPT-5.6のWeb検索を使って、次の高校の男子バスケットボール部を調査してください。',
+ '',
+ '対象高校: '+name,
+ '',
+ '優先する情報源: 高校公式サイト、都道府県高体連・バスケットボール協会、大会公式資料・公式PDF。',
+ '男子部と女子部、同名校を混同しないでください。確認できない項目は「確認できず」とし、推測で補わないでください。戦績は可能な限り年度と大会名を付けてください。',
+ '出力は説明文なしで、次のJSONだけにしてください。',
+ '',
+ '{"formal_name":"","system":"","feature":"","results":"","recruit_angle":"","sources":[]}'
+].join('\n')}
+async function prepareSchoolChatGPT(){const name=sName.value.trim();if(!name)return alert('高校名を入力してください');await copyText(schoolResearchPrompt(name));aiSchoolState.textContent='コピー済';openChatGPT();alert('調査プロンプトをコピーしました。ChatGPTで貼り付けて実行し、返されたJSONをRecruit Boardへ戻してください。')}
+function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};return [
+ '添付する手書きメモ画像をGPT-5.6で読み取って、大学男子バスケットボール部の高校訪問記録として整理してください。',
+ '',
+ '【高校情報】',
+ '高校名: '+(s.name||vSchool.value||''),
+ 'チーム体制: '+(s.system||''),
+ '特徴: '+(s.feature||''),
+ '戦績: '+(s.results||''),
+ 'リクルート観点: '+(s.recruit_angle||s.angle||''),
+ '',
+ '【既存入力】',
+ '今回の目的: '+vPurpose.value,
+ '面談・視察メモ: '+vMemo.value,
+ '候補選手: '+vCandidates.value,
+ '次回アクション: '+vNextAction.value,
+ '',
+ '条件: 手書きを忠実に文字起こしし、画像や入力にない氏名・数値・身長・学年・所属・発言・評価を作らない。読めない箇所は「判読不明」。既存入力は消さず重複だけ整理する。',
+ '出力は説明文なしで、次のJSONだけにしてください。',
+ '{"raw_transcript":"","purpose":"","memo":"","candidates":"","next_action":""}'
+].join('\n')}
+function canvasBlob(){return new Promise(resolve=>handCanvas.toBlob(resolve,'image/png'))}
+async function prepareVisitChatGPT(){
+ if(!handStrokes.length)return alert('手書きメモがありません。');
+ await copyText(visitPrompt());
+ const blob=await canvasBlob();const file=new File([blob],'visit-handwriting-'+(vDate.value||new Date().toISOString().slice(0,10))+'.png',{type:'image/png'});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'訪問手書きメモ'});aiVisitState.textContent='共有済';alert('整理用プロンプトはコピー済みです。ChatGPTで画像を添付し、貼り付けて実行してください。');return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);openChatGPT();aiVisitState.textContent='ChatGPT用作成済';alert('手書きPNGを保存し、整理用プロンプトをコピーしました。ChatGPTにPNGを添付してプロンプトを貼り付けてください。');
+}
+let jsonPasteMode='school';
+function openJsonPaste(mode){jsonPasteMode=mode;jsonPasteTitle.textContent=mode==='school'?'高校調査JSONを反映':'訪問整理JSONを反映';jsonPasteInput.value='';jsonPasteGate.style.display='flex';setTimeout(()=>jsonPasteInput.focus(),50)}
+function closeJsonPaste(){jsonPasteGate.style.display='none'}
+function cleanJsonText(text){return String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')}
+function applyChatGPTJson(){
+ let d;try{d=JSON.parse(cleanJsonText(jsonPasteInput.value))}catch(e){return alert('JSONとして読み込めません。ChatGPTのJSON部分だけを貼り付けてください。')}
+ if(jsonPasteMode==='school'){sFormalName.value=d.formal_name||'';sSystem.value=d.system||'';sFeature.value=d.feature||'';sResults.value=d.results||'';sAngle.value=d.recruit_angle||'';sSources.value=Array.isArray(d.sources)?d.sources.join('\n'):'';aiSchoolState.textContent='反映済・要確認'}
+ else{if(d.purpose)vPurpose.value=d.purpose;if(d.memo)vMemo.value=d.memo;if(d.candidates)vCandidates.value=d.candidates;if(d.next_action)vNextAction.value=d.next_action;if(d.raw_transcript){const t='【手書き文字起こし】\n'+d.raw_transcript;if(!vMemo.value.includes(t))vMemo.value=vMemo.value?vMemo.value+'\n\n'+t:t}aiVisitState.textContent='反映済・要確認';handStatus.textContent='ChatGPT結果を反映しました。内容確認後にログ追加してください。'}
+ closeJsonPaste();
+}
+function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ mSchools.textContent=schools.length;mPlayers.textContent=players.length;mVisits.textContent=visits.length;
+ const now=new Date(),limit=new Date(Date.now()+30*864e5);
+ const ups=visits.filter(v=>v.type==='訪問予定'&&new Date(v.date)>=new Date(now.toDateString())&&new Date(v.date)<=limit).sort((a,b)=>a.date.localeCompare(b.date));
+ mUpcoming.textContent=ups.length;upcoming.innerHTML=ups.length?ups.map(v=>'<div class="item"><b>'+esc(v.date)+' '+esc(v.school)+'</b><p>'+esc(v.memo||'')+'</p></div>').join(''):'<p class="muted">予定はありません。</p>';
+ schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><button onclick="editSchool('+i+')">編集</button></div><p><b>体制</b><br>'+esc(s.system||'')+'</p><p><b>特徴</b><br>'+esc(s.feature||'')+'</p><p><b>戦績</b><br>'+esc(s.results||'')+'</p><p><b>リクルート</b><br>'+esc(s.recruit_angle||s.angle||'')+'</p></div>').join('');
+ const opts=schools.map(s=>'<option>'+esc(s.name)+'</option>').join('');vSchool.innerHTML=opts;pSchool.innerHTML=opts;updateVisitSchoolInfo();
+ visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
+ playerCards.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div class="row"><div><b>'+esc(p.name||'未入力')+'</b><div class="note">'+esc(p.school||'')+' / '+esc(p.grade||'')+' / '+esc(p.position||'')+'</div></div><button onclick="editPlayer('+i+')">編集</button></div><p>進学見込み <b>'+esc(p.uniProbability??'-')+'%</b> / 入部見込み <b>'+esc(p.clubProbability??'-')+'%</b></p><p class="note">'+esc(p.major||'志望未定')+'<br>次回 '+esc(p.followDate||'未設定')+' '+esc(p.nextAction||'')+'</p></div>').join(''):'<p class="muted">候補選手は未登録です。</p>';
+}
+let editingSchool=-1;
+function newSchool(){editingSchool=-1;['sName','sFormalName','sSystem','sFeature','sResults','sAngle','sSources'].forEach(id=>document.getElementById(id).value='');schoolEditor.style.display='block';schoolEditor.scrollIntoView({behavior:'smooth'})}
+function editSchool(i){editingSchool=i;const s=schools[i];sName.value=s.name||'';sFormalName.value=s.formal_name||'';sTier.value=s.tier||'重点';sSystem.value=s.system||'';sFeature.value=s.feature||'';sResults.value=s.results||'';sAngle.value=s.recruit_angle||s.angle||'';sSources.value=(s.sources||[]).join('\n');schoolEditor.style.display='block';schoolEditor.scrollIntoView({behavior:'smooth'})}
+function saveSchool(){const s={name:sName.value.trim(),formal_name:sFormalName.value.trim(),tier:sTier.value,system:sSystem.value.trim(),feature:sFeature.value.trim(),results:sResults.value.trim(),recruit_angle:sAngle.value.trim(),sources:sSources.value.split(/\n+/).map(x=>x.trim()).filter(Boolean),updated_at:new Date().toISOString()};if(!s.name)return alert('高校名を入力してください');if(editingSchool>=0)schools[editingSchool]=s;else schools.unshift(s);schoolEditor.style.display='none';persist()}
+function searchSchoolWeb(){const q=sName.value.trim();if(!q)return alert('高校名を入力してください');['男子バスケットボール部 戦績','バスケットボール インターハイ ウインターカップ 新人戦','男子バスケットボール部 公式'].forEach(k=>window.open('https://www.google.com/search?q='+encodeURIComponent(q+' '+k),'_blank','noopener'))}
+function updateVisitSchoolInfo(){
+ const box=document.getElementById('visitSchoolInfo');
+ if(!box||!vSchool.value)return;
+ const s=schools.find(x=>x.name===vSchool.value);
+ if(!s){box.innerHTML='<p class="muted">高校情報がありません。</p>';return}
+ const src=(s.sources||[]).map((u,i)=>'<div><a href="'+esc(u)+'" target="_blank" rel="noopener">情報源 '+(i+1)+'</a></div>').join('');
+ box.innerHTML=
+  '<div class="row"><div><b style="font-size:18px">'+esc(s.name)+'</b><div class="pill">'+esc(s.tier||'')+'</div></div><button onclick="showTab(\'schools\')">高校情報を編集</button></div>'+
+  '<p><b>チーム体制</b><br>'+esc(s.system||'未登録')+'</p>'+
+  '<p><b>チームの特徴</b><br>'+esc(s.feature||'未登録')+'</p>'+
+  '<p><b>近年戦績</b><br>'+esc(s.results||'未登録')+'</p>'+
+  '<p><b>リクルート観点</b><br>'+esc(s.recruit_angle||s.angle||'未登録')+'</p>'+
+  (src?'<p><b>情報源</b><br>'+src+'</p>':'');
+}
+function copySchoolInfoToMemo(){
+ const s=schools.find(x=>x.name===vSchool.value);
+ if(!s)return;
+ const block='【高校情報】\n体制：'+(s.system||'')+'\n特徴：'+(s.feature||'')+'\n戦績：'+(s.results||'')+'\nリクルート観点：'+(s.recruit_angle||s.angle||'')+'\n\n';
+ vMemo.value=block+vMemo.value;
+}
+function addVisit(){
+ if(!vSchool.value||!vDate.value)return alert('高校と日付を入力してください');
+ visits.push({
+  id:crypto.randomUUID(),
+  school:vSchool.value,
+  date:vDate.value,
+  type:vType.value,
+  purpose:vPurpose.value.trim(),
+  memo:vMemo.value.trim(),
+  candidates:vCandidates.value.trim(),
+  next_action:vNextAction.value.trim(),
+  created_at:new Date().toISOString()
+ });
+ vPurpose.value='';vMemo.value='';vCandidates.value='';vNextAction.value='';
+ clearHandCanvas();
+ persist();
+}
+function delVisit(id){if(confirm('削除しますか？')){visits=visits.filter(v=>v.id!==id);persist()}}
+let editingPlayer=-1;
+function newPlayer(){editingPlayer=-1;['pId','pName','pHeight','pMajor','pCompetitors','pNext','pFollow','pNotes'].forEach(id=>document.getElementById(id).value='');pSkill.value=pUni.value=pClub.value=pParent.value=3;prediction.textContent='未計算';playerEditor.style.display='block';playerEditor.scrollIntoView({behavior:'smooth'})}
+function editPlayer(i){editingPlayer=i;const p=players[i];pId.value=p.id||'';pName.value=p.name||'';pSchool.value=p.school||'';pGrade.value=p.grade||'高校2年';pHeight.value=p.height||'';pPos.value=p.position||'PG';pSkill.value=p.skill||3;pUni.value=p.uniInterest||3;pClub.value=p.clubInterest||3;pParent.value=p.parentSupport||3;pMajor.value=p.major||'';pCompetitors.value=p.competitors||'';pNext.value=p.nextAction||'';pFollow.value=p.followDate||'';pNotes.value=p.notes||'';prediction.textContent='進学 '+(p.uniProbability??'-')+'% / 入部 '+(p.clubProbability??'-')+'%';playerEditor.style.display='block';playerEditor.scrollIntoView({behavior:'smooth'})}
+function probabilities(){const skill=+pSkill.value,uni=+pUni.value,club=+pClub.value,parent=+pParent.value;return{u:Math.max(5,Math.min(95,Math.round(10+uni*12+parent*6))),c:Math.max(5,Math.min(95,Math.round(8+club*13+skill*5+uni*3)))}}
+function calcPlayer(){const x=probabilities();prediction.textContent='進学 '+x.u+'% / 入部 '+x.c+'%'}
+function savePlayer(){const x=probabilities();const p={id:pId.value||crypto.randomUUID(),name:pName.value.trim(),school:pSchool.value,grade:pGrade.value,height:pHeight.value,position:pPos.value,skill:+pSkill.value,uniInterest:+pUni.value,clubInterest:+pClub.value,parentSupport:+pParent.value,major:pMajor.value.trim(),competitors:pCompetitors.value.trim(),nextAction:pNext.value.trim(),followDate:pFollow.value,notes:pNotes.value.trim(),uniProbability:x.u,clubProbability:x.c,updated_at:new Date().toISOString()};if(!p.name)return alert('氏名を入力してください');if(editingPlayer>=0)players[editingPlayer]=p;else players.unshift(p);playerEditor.style.display='none';persist()}
+function exportAll(){
+ const file=latestJsonFile();
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(file);
+ a.download=file.name;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ dataMeta.exported_at=new Date().toISOString();
+ dataMeta.dirty=dataDirty;
+ localStorage.setItem(metaKey,JSON.stringify(dataMeta));
+ updateDataMeta();
+}
+function importAll(e){
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+   try{
+     const d=JSON.parse(r.result);
+     if(!d||!Array.isArray(d.schools)||!Array.isArray(d.players)||!Array.isArray(d.visits))throw new Error('invalid structure');
+     schools=d.schools;players=d.players;visits=d.visits;
+     localStorage.setItem(storeKey,JSON.stringify({schools,players,visits}));
+     dataDirty=false;
+     dataMeta={source_file:f.name,loaded_at:new Date().toISOString(),saved_at:dataMeta.saved_at||'',exported_at:d.exported_at||'',dirty:false};
+     localStorage.setItem(metaKey,JSON.stringify(dataMeta));
+     syncState.textContent='iCloud JSON読込済';
+     dataStatus.textContent='同期済';
+     updateDataMeta();
+     render();
+   }catch(err){console.error(err);alert('JSONを読み込めませんでした。Recruit Boardの最新JSONを選択してください。')}
+ };
+ r.readAsText(f);
+ e.target.value='';
+}
+Object.assign(window,{
+ showTab,newSchool,editSchool,saveSchool,searchSchoolWeb,prepareSchoolChatGPT,
+ updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
+ newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
+ clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson
+});
+initHandCanvas();loadInitialData();restoreHandDraft();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+</script>
+</body></html>
