@@ -26,7 +26,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.8</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v3.9</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -109,6 +109,24 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </div></div>
 </div></section>
 
+<section id="settings"><div class="grid">
+<div class="card span12"><h2>初期設定</h2>
+<p class="note">この端末だけに保存される設定です。高校・選手・訪問ログのJSONデータとは別に管理されます。</p>
+<div class="form">
+<div class="f12"><label>ChatGPT検索チャットURL</label><input id="setChatUrl" type="url" placeholder="https://chatgpt.com/c/..."></div>
+<div class="f6"><label>高校調査JSONファイル名</label><input id="setSchoolJsonName" value="oecu-school-research.json"></div>
+<div class="f6"><label>訪問整理JSONファイル名</label><input id="setVisitJsonName" value="oecu-visit-result.json"></div>
+<div class="f6"><label>最新バックアップJSONファイル名</label><input id="setLatestJsonName" value="oecu-recruit-latest.json"></div>
+<div class="f6"><label>アプリ表示名</label><input id="setAppLabel" value="OECU Recruit Board"></div>
+<div class="f12 toolbar">
+<button class="primary" onclick="saveAppSettings()">設定を保存</button>
+<button onclick="loadAppSettingsToForm()">保存済み設定を再読込</button>
+<button class="danger" onclick="resetAppSettings()">設定を初期化</button>
+</div>
+<div class="item"><b>現在の検索チャット</b><div class="note" id="settingsCurrentChat">未設定</div></div>
+</div>
+</div>
+</div></section>
 <section id="data"><div class="grid">
 <div class="card span12"><h2>iCloud JSON</h2>
 <p class="note">正本は iCloud Drive の <b>oecu-recruit-latest.json</b> とします。iPad内のlocalStorageは訪問中の作業キャッシュです。</p>
@@ -148,11 +166,12 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </div></section>
 <div id="jsonPasteGate" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.55);padding:24px;align-items:center;justify-content:center"><div class="card" style="width:min(760px,100%);max-height:90vh;overflow:auto"><div class="row"><h2 id="jsonPasteTitle">ChatGPT結果を反映</h2><button onclick="closeJsonPaste()">閉じる</button></div><p class="note">ChatGPTが返したJSONだけを貼り付けてください。フォームへ反映した後に内容を確認して保存します。</p><textarea id="jsonPasteInput" style="min-height:280px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></textarea><div class="toolbar" style="margin-top:10px"><button class="primary" onclick="applyChatGPTJson()">JSONをフォームへ反映</button></div></div></div></main>
 <script>
-const tabs=[['dashboard','ダッシュボード'],['schools','高校'],['visits','訪問ログ'],['players','選手'],['data','データ']];
+const tabs=[['dashboard','ダッシュボード'],['schools','高校'],['visits','訪問ログ'],['players','選手'],['data','データ'],['settings','設定']];
 let schools=[],players=[],visits=[];
 const storeKey='oecuRecruitPrivateV1';
 const metaKey='oecuRecruitMetaV1';
 const chatgptUrlKey='oecuRecruitChatGPTFixedUrlV1';
+const appSettingsKey='oecuRecruitAppSettingsV1';
 const pendingChatGPTKey='oecuRecruitPendingChatGPTV1';
 let dataDirty=false;
 let dataMeta={source_file:'',loaded_at:'',saved_at:'',exported_at:'',dirty:false};
@@ -211,7 +230,7 @@ function buildExportObject(){
 }
 function latestJsonFile(){
  const json=JSON.stringify(buildExportObject(),null,2);
- return new File([json],'oecu-recruit-latest.json',{type:'application/json'});
+ return new File([json],getAppSettings().latest_json_name,{type:'application/json'});
 }
 async function shareLatestJson(){
  const file=latestJsonFile();
@@ -260,8 +279,58 @@ function initHandCanvas(){
 }
 function clearHandCanvas(){handStrokes=[];currentStroke=null;localStorage.removeItem(handDraftKey);redrawHandStrokes();handStatus.textContent='手書きメモをクリアしました。'}
 function copyText(text){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return Promise.resolve()}
+function getAppSettings(){
+ try{
+   const saved=JSON.parse(localStorage.getItem(appSettingsKey)||'{}');
+   return {
+     chat_url:saved.chat_url||localStorage.getItem(chatgptUrlKey)||'',
+     school_json_name:saved.school_json_name||'oecu-school-research.json',
+     visit_json_name:saved.visit_json_name||'oecu-visit-result.json',
+     latest_json_name:saved.latest_json_name||'oecu-recruit-latest.json',
+     app_label:saved.app_label||'OECU Recruit Board'
+   };
+ }catch{
+   return {chat_url:localStorage.getItem(chatgptUrlKey)||'',school_json_name:'oecu-school-research.json',visit_json_name:'oecu-visit-result.json',latest_json_name:'oecu-recruit-latest.json',app_label:'OECU Recruit Board'};
+ }
+}
+function loadAppSettingsToForm(){
+ const s=getAppSettings();
+ if(document.getElementById('setChatUrl'))setChatUrl.value=s.chat_url;
+ if(document.getElementById('setSchoolJsonName'))setSchoolJsonName.value=s.school_json_name;
+ if(document.getElementById('setVisitJsonName'))setVisitJsonName.value=s.visit_json_name;
+ if(document.getElementById('setLatestJsonName'))setLatestJsonName.value=s.latest_json_name;
+ if(document.getElementById('setAppLabel'))setAppLabel.value=s.app_label;
+ if(document.getElementById('settingsCurrentChat'))settingsCurrentChat.textContent=s.chat_url||'未設定';
+ const brand=document.querySelector('.brand');
+ if(brand&&s.app_label){
+   const small=brand.querySelector('small')?.outerHTML||'';
+   brand.innerHTML=esc(s.app_label)+small;
+ }
+}
+function saveAppSettings(){
+ const chat=normalizeChatGPTUrl(setChatUrl.value);
+ if(setChatUrl.value.trim()&&!chat)return alert('ChatGPT検索チャットURLは https://chatgpt.com/c/... の形式で入力してください。');
+ const s={
+   chat_url:chat,
+   school_json_name:setSchoolJsonName.value.trim()||'oecu-school-research.json',
+   visit_json_name:setVisitJsonName.value.trim()||'oecu-visit-result.json',
+   latest_json_name:setLatestJsonName.value.trim()||'oecu-recruit-latest.json',
+   app_label:setAppLabel.value.trim()||'OECU Recruit Board'
+ };
+ localStorage.setItem(appSettingsKey,JSON.stringify(s));
+ if(chat)localStorage.setItem(chatgptUrlKey,chat);else localStorage.removeItem(chatgptUrlKey);
+ loadAppSettingsToForm();
+ alert('初期設定を保存しました。');
+}
+function resetAppSettings(){
+ if(!confirm('この端末の初期設定を既定値へ戻しますか？高校・選手・訪問ログは削除されません。'))return;
+ localStorage.removeItem(appSettingsKey);
+ localStorage.removeItem(chatgptUrlKey);
+ loadAppSettingsToForm();
+ alert('設定を初期化しました。');
+}
 function loadChatGPTFixedUrl(){
- const url=localStorage.getItem(chatgptUrlKey)||'';
+ const url=getAppSettings().chat_url||'';
  const input=document.getElementById('chatgptFixedUrl');
  const state=document.getElementById('chatgptUrlState');
  if(input)input.value=url;
@@ -285,7 +354,9 @@ function saveChatGPTFixedUrl(){
  const url=normalizeChatGPTUrl(input?.value||'');
  if(!url)return alert('ChatGPTの実際の会話URLを入力してください。URLは https://chatgpt.com/c/... の形式である必要があります。');
  localStorage.setItem(chatgptUrlKey,url);
+ const s=getAppSettings();s.chat_url=url;localStorage.setItem(appSettingsKey,JSON.stringify(s));
  chatgptUrlState.textContent='設定済';
+ if(document.getElementById('settingsCurrentChat'))settingsCurrentChat.textContent=url;
  alert('固定会話URLを保存しました。以後の高校検索はこの会話を開きます。');
 }
 function openFixedChatGPT(){
@@ -635,9 +706,10 @@ Object.assign(window,{
  updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
  newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
  clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile,importPendingChatGPTResult,
- saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel,importChatGPTClipboard,importPendingChatGPTClipboard
+ saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel,importChatGPTClipboard,importPendingChatGPTClipboard,
+ saveAppSettings,loadAppSettingsToForm,resetAppSettings
 });
-initHandCanvas();loadInitialData();restoreHandDraft();loadChatGPTFixedUrl();
+initHandCanvas();loadInitialData();restoreHandDraft();loadChatGPTFixedUrl();loadAppSettingsToForm();
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'&&getPendingChatGPT()){
    setTimeout(()=>{showTab(getPendingChatGPT()?.mode==='school'?'schools':'visits');showChatGPTReturnPanel();},250);
