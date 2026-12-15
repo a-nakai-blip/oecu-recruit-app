@@ -27,10 +27,10 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 }
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:800px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}th{background:#f0f4f9}.toolbar{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:850px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.f3,.f4,.f6{grid-column:span 12}.head{align-items:flex-start;flex-direction:column}}
-</style>
+#visits .grid,#visits .form{grid-template-columns:repeat(12,minmax(0,1fr))}#visits .card,#visits .form>div{min-width:0}#vDate,#vType{min-width:0;max-width:100%;display:block}#vDate{-webkit-appearance:none;appearance:none}#handScroll{height:80vh;height:80dvh;overflow:auto;touch-action:pan-y;background:white;border:1px solid var(--line)}#handCanvas{height:auto;touch-action:pan-y;border:0;border-radius:0} </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.0</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.1</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -72,23 +72,23 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </div>
 
 <div class="card span7"><h2>訪問・視察メモ入力</h2><div class="form">
-<div class="f4"><label>日付</label><input id="vDate" type="date"></div><div class="f4"><label>種別</label><select id="vType"><option>訪問予定</option><option>訪問済</option><option>試合視察</option><option>顧問面談</option><option>練習見学</option><option>合同練習</option><option>電話・メール</option></select></div>
-<div class="f12"><label>今回の目的</label><textarea id="vPurpose" placeholder="例：顧問挨拶、2年生候補の確認、進路希望の聞き取り"></textarea></div>
-<div class="f12"><label>面談・視察メモ</label><textarea id="vMemo" placeholder="高校情報を確認しながら、選手・顧問・チームの状況を記録"></textarea></div>
-<div class="f12"><label>候補選手・気になった選手</label><textarea id="vCandidates" placeholder="氏名、学年、身長、ポジション、特徴、進路希望など"></textarea></div>
-<div class="f12"><label>次回アクション</label><textarea id="vNextAction" placeholder="例：練習見学を依頼、本人へ大学説明、保護者面談、1月に再訪"></textarea></div>
+<div class="f6"><label>日付</label><input id="vDate" type="date"></div><div class="f6"><label>種別</label><select id="vType"><option>訪問予定</option><option>訪問済</option><option>試合視察</option><option>顧問面談</option><option>練習見学</option><option>合同練習</option><option>電話・メール</option></select></div>
 <div class="f12 hand-panel">
-  <label>手書きメモ（Apple Pencil / 指 / マウス）</label>
-  <canvas id="handCanvas" width="1200" height="640"></canvas>
+  <label>手書きメモ（Apple Pencil専用）</label>
+  <div class="toolbar"><label>色<select id="penColor"><option value="#111827">黒</option><option value="#c62828">赤</option><option value="#ffffff">消しゴム</option></select></label><label>太さ<select id="penWidth"><option value="3">細</option><option value="6" selected>中</option><option value="12">太</option></select></label></div><div id="handScroll"><canvas id="handCanvas" width="1200" height="1600"></canvas></div><button type="button" id="morePaper">＋ 用紙を延長</button>
   <div class="toolbar" style="margin-top:10px">
-    <button type="button" onclick="clearHandCanvas()">手書きをクリア</button>
+    <button type="button" onclick="if(confirm('手書きメモを全消去しますか？'))clearHandCanvas()">手書きをクリア</button>
     <button type="button" onclick="prepareVisitChatGPT()">① ChatGPT整理用を作成</button>
 <button class="primary" type="button" onclick="importChatGPTClipboard('visit')">② クリップボードから反映</button>
 <label style="display:inline-block;margin:0"><input type="file" id="visitResultFile" accept=".json,.txt,application/json,text/plain" onchange="importChatGPTResultFile(event,'visit')" style="display:none"><button type="button" onclick="document.getElementById('visitResultFile').click()">② JSONファイルを読み込む</button></label>
 <button type="button" onclick="openJsonPaste('visit')">予備：JSONを貼り付け</button>
   </div>
-  <div class="ai-status" id="handStatus">Apple Pencil・指でこの白い領域へ直接書けます。描画中は画面スクロールを止めます。筆跡は端末内に自動保存します。</div>
+  <div class="ai-status" id="handStatus">Apple Pencilで記入し、指で上下にスクロールします。</div>
 </div>
+<div class="f12"><label>今回の目的</label><textarea id="vPurpose" placeholder="例：顧問挨拶、2年生候補の確認、進路希望の聞き取り"></textarea></div>
+<div class="f12"><label>面談・視察メモ</label><textarea id="vMemo" placeholder="高校情報を確認しながら、選手・顧問・チームの状況を記録"></textarea></div>
+<div class="f12"><label>候補選手・気になった選手</label><textarea id="vCandidates" placeholder="氏名、学年、身長、ポジション、特徴、進路希望など"></textarea></div>
+<div class="f12"><label>次回アクション</label><textarea id="vNextAction" placeholder="例：練習見学を依頼、本人へ大学説明、保護者面談、1月に再訪"></textarea></div>
 <div class="f12 toolbar">
   <button class="primary" onclick="addVisit()">ログ追加</button>
   <button onclick="copySchoolInfoToMemo()">高校情報をメモへ引用</button>
@@ -265,145 +265,25 @@ async function shareLatestJson(){
 const handCanvas=document.getElementById('handCanvas');
 const handCtx=handCanvas.getContext('2d',{alpha:false});
 const handDraftKey='oecuRecruitHandDraftV1';
-let handDrawing=false,handStrokes=[],currentStroke=null,handInputMode='',activePointerId=null;
-
-function pointOnCanvasFromClient(clientX,clientY){
- const r=handCanvas.getBoundingClientRect();
- return {
-   x:(clientX-r.left)*(handCanvas.width/r.width),
-   y:(clientY-r.top)*(handCanvas.height/r.height)
- };
-}
-function pointOnCanvas(e){return pointOnCanvasFromClient(e.clientX,e.clientY)}
-function prepareHandContext(){
- handCtx.strokeStyle='#111827';
- handCtx.lineWidth=5;
- handCtx.lineCap='round';
- handCtx.lineJoin='round';
-}
-function redrawHandStrokes(){
- handCtx.fillStyle='#fff';
- handCtx.fillRect(0,0,handCanvas.width,handCanvas.height);
- prepareHandContext();
- for(const s of handStrokes){
-   if(!s.length)continue;
-   handCtx.beginPath();
-   handCtx.moveTo(s[0].x,s[0].y);
-   if(s.length===1){
-     handCtx.lineTo(s[0].x+0.01,s[0].y+0.01);
-   }else{
-     for(let i=1;i<s.length;i++)handCtx.lineTo(s[i].x,s[i].y);
-   }
-   handCtx.stroke();
- }
-}
-function beginHandStroke(p,mode,id=null){
- handDrawing=true;
- handInputMode=mode;
- activePointerId=id;
- currentStroke=[p];
- handStrokes.push(currentStroke);
- prepareHandContext();
- handCtx.beginPath();
- handCtx.moveTo(p.x,p.y);
- handCtx.lineTo(p.x+0.01,p.y+0.01);
- handCtx.stroke();
- handStatus.textContent=(mode==='pen'?'Apple Pencil':'手書き')+'で入力中…';
-}
-function continueHandStroke(p){
- if(!handDrawing||!currentStroke)return;
- currentStroke.push(p);
- prepareHandContext();
- handCtx.lineTo(p.x,p.y);
- handCtx.stroke();
-}
-function endHandStroke(){
- if(!handDrawing)return;
- handDrawing=false;
- currentStroke=null;
- handInputMode='';
- activePointerId=null;
- saveHandDraft();
-}
-function saveHandDraft(){
- localStorage.setItem(handDraftKey,JSON.stringify({
-   school:vSchool?.value||'',
-   date:vDate?.value||'',
-   strokes:handStrokes,
-   updated_at:new Date().toISOString()
- }));
- handStatus.textContent='手書き下書きはこのiPad内に自動保存済みです。';
-}
-function restoreHandDraft(){
- try{
-   const d=JSON.parse(localStorage.getItem(handDraftKey)||'null');
-   if(d?.strokes?.length){
-     handStrokes=d.strokes;
-     redrawHandStrokes();
-     handStatus.textContent='前回の手書き下書きを復元しました。Apple Pencilで続けて書けます。';
-   }
- }catch(e){console.warn(e)}
-}
-function initHandCanvas(){
- redrawHandStrokes();
-
- handCanvas.addEventListener('pointerdown',e=>{
-   if(e.pointerType==='mouse'&&e.button!==0)return;
-   e.preventDefault();
-   try{handCanvas.setPointerCapture(e.pointerId)}catch{}
-   beginHandStroke(pointOnCanvas(e),e.pointerType==='pen'?'pen':'pointer',e.pointerId);
- },{passive:false});
-
- handCanvas.addEventListener('pointermove',e=>{
-   if(!handDrawing||activePointerId!==e.pointerId)return;
-   e.preventDefault();
-   const events=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[e];
-   for(const ev of events)continueHandStroke(pointOnCanvas(ev));
- },{passive:false});
-
- const finishPointer=e=>{
-   if(activePointerId!==null&&e.pointerId!==activePointerId)return;
-   e.preventDefault();
-   try{handCanvas.releasePointerCapture(e.pointerId)}catch{}
-   endHandStroke();
- };
- handCanvas.addEventListener('pointerup',finishPointer,{passive:false});
- handCanvas.addEventListener('pointercancel',finishPointer,{passive:false});
- handCanvas.addEventListener('pointerout',e=>{
-   if(e.pointerType==='pen'&&handDrawing&&activePointerId===e.pointerId){
-     e.preventDefault();
-   }
- },{passive:false});
-
- // iPad Safari fallback: used only when Pointer Events did not start a stroke.
- handCanvas.addEventListener('touchstart',e=>{
-   if(handDrawing)return;
-   const t=e.changedTouches?.[0];
-   if(!t)return;
-   e.preventDefault();
-   beginHandStroke(pointOnCanvasFromClient(t.clientX,t.clientY),'touch',t.identifier);
- },{passive:false});
-
- handCanvas.addEventListener('touchmove',e=>{
-   if(!handDrawing||handInputMode!=='touch')return;
-   const t=Array.from(e.changedTouches||[]).find(x=>x.identifier===activePointerId)||e.changedTouches?.[0];
-   if(!t)return;
-   e.preventDefault();
-   continueHandStroke(pointOnCanvasFromClient(t.clientX,t.clientY));
- },{passive:false});
-
- const finishTouch=e=>{
-   if(!handDrawing||handInputMode!=='touch')return;
-   e.preventDefault();
-   endHandStroke();
- };
- handCanvas.addEventListener('touchend',finishTouch,{passive:false});
- handCanvas.addEventListener('touchcancel',finishTouch,{passive:false});
-
- // Stop iPad gestures/context menus inside the writing area.
- handCanvas.addEventListener('contextmenu',e=>e.preventDefault());
-}
-function clearHandCanvas(){handStrokes=[];currentStroke=null;localStorage.removeItem(handDraftKey);redrawHandStrokes();handStatus.textContent='手書きメモをクリアしました。'}
+let handStrokes=[],currentStroke=null,activePointerId=null,mode='';
+function pointOnCanvas(e){const r=handCanvas.getBoundingClientRect();return {x:(e.clientX-r.left)*handCanvas.width/r.width,y:(e.clientY-r.top)*handCanvas.height/r.height}}
+function segment(s,a,b){handCtx.strokeStyle=s.color;handCtx.lineWidth=s.width;handCtx.lineCap='round';handCtx.lineJoin='round';handCtx.beginPath();handCtx.moveTo(a.x,a.y);handCtx.lineTo(b.x+(a===b?0.01:0),b.y);handCtx.stroke()}
+function redrawHandStrokes(){handCtx.fillStyle='#fff';handCtx.fillRect(0,0,handCanvas.width,handCanvas.height);for(const s of handStrokes){const p=s.points;if(!p.length)continue;segment(s,p[0],p[0]);for(let i=1;i<p.length;i++)segment(s,p[i-1],p[i])}}
+function saveHandDraft(){try{localStorage.setItem(handDraftKey,JSON.stringify({school:vSchool.value,date:vDate.value,height:handCanvas.height,strokes:handStrokes}));handStatus.textContent='手書き下書き保存済み'}catch(e){handStatus.textContent='端末保存に失敗しました。メモを消さず整理してください。'}}
+function restoreHandDraft(){try{const d=JSON.parse(localStorage.getItem(handDraftKey)||'null');if(d?.strokes?.length){handCanvas.height=Math.max(1600,Math.min(9600,d.height||1600));handStrokes=d.strokes.map(s=>Array.isArray(s)?{color:'#111827',width:5,points:s}:s);redrawHandStrokes()}}catch(e){console.warn(e)}}
+function begin(e,id,m){if(currentStroke)return;activePointerId=id;mode=m;const p=pointOnCanvas(e),color=document.getElementById('penColor').value;currentStroke={color,width:color==='#ffffff'?36:Number(document.getElementById('penWidth').value),points:[p]};handStrokes.push(currentStroke);segment(currentStroke,p,p)}
+function move(e){if(!currentStroke)return;const p=pointOnCanvas(e),ps=currentStroke.points;segment(currentStroke,ps[ps.length-1],p);ps.push(p)}
+function finish(){if(!currentStroke)return;activePointerId=null;currentStroke=null;mode='';saveHandDraft()}
+function initHandCanvas(){redrawHandStrokes();const opt={passive:false};
+document.getElementById('morePaper').addEventListener('click',()=>{finish();if(handCanvas.height>=9600)return alert('用紙の上限です。先にメモを整理してください。');handCanvas.height+=1600;redrawHandStrokes();saveHandDraft()});
+handCanvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||currentStroke)return;e.preventDefault();begin(e,e.pointerId,'pointer');try{handCanvas.setPointerCapture(e.pointerId)}catch{}},opt);
+handCanvas.addEventListener('pointermove',e=>{if(mode!=='pointer'||e.pointerId!==activePointerId)return;e.preventDefault();const es=e.getCoalescedEvents?.()||[];for(const ev of es.length?es:[e])move(ev)},opt);
+for(const n of ['pointerup','pointercancel','lostpointercapture'])handCanvas.addEventListener(n,e=>{if(mode==='pointer'&&e.pointerId===activePointerId)finish()});
+handCanvas.addEventListener('touchstart',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();begin(t,t.identifier,'touch')}},opt);
+handCanvas.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();if(mode==='touch'&&t.identifier===activePointerId)move(t)}},opt);
+for(const n of ['touchend','touchcancel'])handCanvas.addEventListener(n,e=>{if(mode==='touch'&&Array.from(e.changedTouches).some(t=>t.identifier===activePointerId))finish()},opt);
+handCanvas.addEventListener('contextmenu',e=>e.preventDefault())}
+function clearHandCanvas(){handStrokes=[];currentStroke=null;activePointerId=null;mode='';handCanvas.height=1600;localStorage.removeItem(handDraftKey);redrawHandStrokes();document.getElementById('handScroll').scrollTop=0;handStatus.textContent='手書きメモをクリアしました。'}
 function copyText(text){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return Promise.resolve()}
 function getAppSettings(){
  try{
