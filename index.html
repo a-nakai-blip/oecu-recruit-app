@@ -36,7 +36,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.2</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.3</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -56,6 +56,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="f6"><label>本学 学科・専攻とのマッチング</label><textarea id="sAcademicMatch"></textarea></div>
 <div class="f6"><label>男子バスケットボール部とのマッチング</label><textarea id="sBasketMatch"></textarea></div>
 <div class="f6"><label>総合リクルート判断</label><textarea id="sRecruitSummary"></textarea></div>
+<div class="f12"><label for="sAdvisorName">顧問の先生の氏名</label><input id="sAdvisorName" type="text" autocomplete="off" placeholder="例：山田 太郎"></div>
 <div class="f6"><label for="sAdvisorPhone">顧問の先生の携帯番号</label><input id="sAdvisorPhone" type="tel" autocomplete="off" placeholder="090-1234-5678"></div>
 <div class="f6"><label for="sAdvisorEmail">顧問の先生のメールアドレス</label><input id="sAdvisorEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example@school.jp"></div>
 <div class="f12 toolbar">
@@ -96,6 +97,7 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
   <div class="ai-status" id="handStatus">Apple Pencilで記入し、指で上下にスクロールします。</div>
 </div>
 <div class="f12"><b>顧問の先生の連絡先</b></div>
+<div class="f12"><label for="vAdvisorName">顧問の先生の氏名</label><input id="vAdvisorName" type="text" autocomplete="off" placeholder="例：山田 太郎"></div>
 <div class="f6"><label for="vAdvisorPhone">携帯番号</label><input id="vAdvisorPhone" type="tel" autocomplete="off" placeholder="090-1234-5678"></div>
 <div class="f6"><label for="vAdvisorEmail">メールアドレス</label><input id="vAdvisorEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example@school.jp"></div>
 <div class="f12 toolbar"><button type="button" onclick="saveVisitContacts()">連絡先だけ保存</button><span class="note">ログ追加でも高校情報に保存します。専用欄の内容はChatGPT整理用の文面に含めません。</span></div>
@@ -671,8 +673,9 @@ function applyChatGPTJson(){
 }
 function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function advisorContactHtml(s){
- if(!s.advisor_phone&&!s.advisor_email)return '';
+ if(!s.advisor_name&&!s.advisor_phone&&!s.advisor_email)return '';
  return '<div class="contact-details"><b>顧問の先生の連絡先</b>'+
+ (s.advisor_name?'<div>氏名: '+esc(s.advisor_name)+'</div>':'')+
  (s.advisor_phone?'<div>携帯: '+esc(s.advisor_phone)+'</div>':'')+
  (s.advisor_email?'<div>メール: '+esc(s.advisor_email)+'</div>':'')+'</div>';
 }
@@ -687,13 +690,13 @@ function render(){
  if(schools.some(s=>s.name===selectedSchool))vSchool.value=selectedSchool;
  if(schools.some(s=>s.name===selectedPlayerSchool))pSchool.value=selectedPlayerSchool;
  updateVisitSchoolInfo();
- visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>顧問の連絡先</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td class="contact-details">'+(v.advisor_phone?'携帯: '+esc(v.advisor_phone):'')+(v.advisor_phone&&v.advisor_email?'<br>':'')+(v.advisor_email?'メール: '+esc(v.advisor_email):'')+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
+ visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>顧問の連絡先</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td class="contact-details">'+(v.advisor_name?'<div>氏名: '+esc(v.advisor_name)+'</div>':'')+(v.advisor_phone?'<div>携帯: '+esc(v.advisor_phone)+'</div>':'')+(v.advisor_email?'<div>メール: '+esc(v.advisor_email)+'</div>':'')+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
  playerCards.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div class="row"><div><b>'+esc(p.name||'未入力')+'</b><div class="note">'+esc(p.school||'')+' / '+esc(p.grade||'')+' / '+esc(p.position||'')+'</div></div><button onclick="editPlayer('+i+')">編集</button></div><p>進学見込み <b>'+esc(p.uniProbability??'-')+'%</b> / 入部見込み <b>'+esc(p.clubProbability??'-')+'%</b></p><p class="note">'+esc(p.major||'志望未定')+'<br>次回 '+esc(p.followDate||'未設定')+' '+esc(p.nextAction||'')+'</p></div>').join(''):'<p class="muted">候補選手は未登録です。</p>';
 }
 let editingSchool=-1;
 function newSchool(){
  editingSchool=-1;
- ['sName','sFormalName','sProfile','sResults','sNotable','sAcademicMatch','sBasketMatch','sRecruitSummary','sAdvisorPhone','sAdvisorEmail'].forEach(id=>document.getElementById(id).value='');
+ ['sName','sFormalName','sProfile','sResults','sNotable','sAcademicMatch','sBasketMatch','sRecruitSummary','sAdvisorName','sAdvisorPhone','sAdvisorEmail'].forEach(id=>document.getElementById(id).value='');
  updateSchoolPromptPreview();
  schoolEditor.style.display='block';
  schoolEditor.scrollIntoView({behavior:'smooth'});
@@ -709,6 +712,7 @@ function editSchool(i){
  sAcademicMatch.value=s.academic_match||'';
  sBasketMatch.value=s.basketball_match||'';
  sRecruitSummary.value=s.recruit_summary||s.recruit_angle||s.angle||'';
+ sAdvisorName.value=s.advisor_name||'';
  sAdvisorPhone.value=s.advisor_phone||'';
  sAdvisorEmail.value=s.advisor_email||'';
  updateSchoolPromptPreview();
@@ -728,6 +732,7 @@ function saveSchool(){
   academic_match:sAcademicMatch.value.trim(),
   basketball_match:sBasketMatch.value.trim(),
   recruit_summary:sRecruitSummary.value.trim(),
+  advisor_name:sAdvisorName.value.trim(),
   advisor_phone:sAdvisorPhone.value.trim(),
   advisor_email:sAdvisorEmail.value.trim(),
   updated_at:new Date().toISOString()
@@ -751,25 +756,25 @@ function deleteSchool(i){
  persist();
 }
 function searchSchoolWeb(){const q=sName.value.trim();if(!q)return alert('高校名を入力してください');['男子バスケットボール部 戦績','バスケットボール インターハイ ウインターカップ 新人戦','男子バスケットボール部 公式'].forEach(k=>window.open('https://www.google.com/search?q='+encodeURIComponent(q+' '+k),'_blank','noopener'))}
-let visitContactSchool=null,visitContactBaseline={phone:'',email:''};
+let visitContactSchool=null,visitContactBaseline={name:'',phone:'',email:''};
 function syncVisitContactFields(s){
  const name=s?.name||'';
  // Preserve unsaved text during unrelated renders but never carry it to another school.
- if(name!==visitContactSchool||(vAdvisorPhone.value===visitContactBaseline.phone&&vAdvisorEmail.value===visitContactBaseline.email)){
-  vAdvisorPhone.value=s?.advisor_phone||'';vAdvisorEmail.value=s?.advisor_email||'';
-  visitContactSchool=name;visitContactBaseline={phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
+ if(name!==visitContactSchool||(vAdvisorName.value===visitContactBaseline.name&&vAdvisorPhone.value===visitContactBaseline.phone&&vAdvisorEmail.value===visitContactBaseline.email)){
+  vAdvisorName.value=s?.advisor_name||'';vAdvisorPhone.value=s?.advisor_phone||'';vAdvisorEmail.value=s?.advisor_email||'';
+  visitContactSchool=name;visitContactBaseline={name:vAdvisorName.value,phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
  }
 }
 function readVisitContacts(){
  if(vAdvisorEmail.value.trim()&&!vAdvisorEmail.checkValidity()){vAdvisorEmail.reportValidity();return null}
- return {advisor_phone:vAdvisorPhone.value.trim(),advisor_email:vAdvisorEmail.value.trim()};
+ return {advisor_name:vAdvisorName.value.trim(),advisor_phone:vAdvisorPhone.value.trim(),advisor_email:vAdvisorEmail.value.trim()};
 }
 function updateSchoolContacts(s,contacts){
- if(s.advisor_phone!==contacts.advisor_phone||s.advisor_email!==contacts.advisor_email){
+ if(s.advisor_name!==contacts.advisor_name||s.advisor_phone!==contacts.advisor_phone||s.advisor_email!==contacts.advisor_email){
   Object.assign(s,contacts,{updated_at:new Date().toISOString()});
  }
- vAdvisorPhone.value=contacts.advisor_phone;vAdvisorEmail.value=contacts.advisor_email;
- visitContactBaseline={phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
+ vAdvisorName.value=contacts.advisor_name;vAdvisorPhone.value=contacts.advisor_phone;vAdvisorEmail.value=contacts.advisor_email;
+ visitContactBaseline={name:vAdvisorName.value,phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
 }
 function saveVisitContacts(){
  const s=schools.find(x=>x.name===vSchool.value);if(!s)return alert('高校を選択してください。');
