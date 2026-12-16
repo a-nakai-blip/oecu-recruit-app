@@ -1,4 +1,4 @@
-const CACHE_NAME="oecu-recruit-v15";
+const CACHE_NAME="oecu-recruit-v16";
 const APP_SHELL=["./index.html","./manifest.webmanifest","./app-icon.svg"];
 
 self.addEventListener("install",event=>{
