@@ -27,10 +27,16 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 }
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:800px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}th{background:#f0f4f9}.toolbar{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:850px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.f3,.f4,.f6{grid-column:span 12}.head{align-items:flex-start;flex-direction:column}}
-#visits .grid,#visits .form{grid-template-columns:repeat(12,minmax(0,1fr))}#visits .card,#visits .form>div{min-width:0}#vDate,#vType{min-width:0;max-width:100%;display:block}#vDate{-webkit-appearance:none;appearance:none}#handScroll{height:80vh;height:80dvh;overflow:auto;touch-action:pan-y;background:white;border:1px solid var(--line)}#handCanvas{height:auto;touch-action:pan-y;border:0;border-radius:0} </style>
+#visits .grid,#visits .form{grid-template-columns:repeat(12,minmax(0,1fr))}#visits .card,#visits .form>div{min-width:0}#vDate,#vType{min-width:0;max-width:100%;display:block}#vDate{-webkit-appearance:none;appearance:none}#handScroll{height:80vh;height:80dvh;overflow:auto;touch-action:pan-y;background:white;border:1px solid var(--line)}#handCanvas{height:auto;touch-action:pan-y;border:0;border-radius:0}
+#handSurface{position:relative;line-height:0;width:100%}
+#handSelection{position:absolute;display:none;pointer-events:none;outline:2px dashed #1766b2;background:rgba(47,125,210,.06);z-index:1}
+#handSelection canvas{display:block;width:100%;height:100%;background:transparent}
+#handTools{align-items:flex-end;margin-bottom:8px}#handTools button{min-height:42px}#handTools label{margin:0}#handTools button[aria-pressed="true"]{background:var(--navy);color:white;border-color:var(--navy)}
+.contact-details{overflow-wrap:anywhere}.contact-details .note{margin-bottom:4px}
+</style>
 </head>
 <body>
-<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.1</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
+<header><div class="head"><div class="brand">OECU MEN'S BASKETBALL — Recruit Board<small>iPad Local / JSON & ChatGPT handoff</small></div><div class="toolbar"><span class="pill">iCloud JSON正本</span><span class="pill">v4.2</span><span class="pill" id="dataStatus">未読込</span></div><nav id="nav"></nav></div></header>
 <main>
 <section id="dashboard" class="active"><div class="grid">
 <div class="card span3"><div class="muted">高校</div><div class="metric" id="mSchools">0</div></div>
@@ -50,6 +56,8 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="f6"><label>本学 学科・専攻とのマッチング</label><textarea id="sAcademicMatch"></textarea></div>
 <div class="f6"><label>男子バスケットボール部とのマッチング</label><textarea id="sBasketMatch"></textarea></div>
 <div class="f6"><label>総合リクルート判断</label><textarea id="sRecruitSummary"></textarea></div>
+<div class="f6"><label for="sAdvisorPhone">顧問の先生の携帯番号</label><input id="sAdvisorPhone" type="tel" autocomplete="off" placeholder="090-1234-5678"></div>
+<div class="f6"><label for="sAdvisorEmail">顧問の先生のメールアドレス</label><input id="sAdvisorEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example@school.jp"></div>
 <div class="f12 toolbar">
 <button class="primary" onclick="saveSchool()">保存</button>
 <button onclick="prepareSchoolChatGPT()">① ChatGPT調査用をコピー</button>
@@ -75,7 +83,9 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
 <div class="f6"><label>日付</label><input id="vDate" type="date"></div><div class="f6"><label>種別</label><select id="vType"><option>訪問予定</option><option>訪問済</option><option>試合視察</option><option>顧問面談</option><option>練習見学</option><option>合同練習</option><option>電話・メール</option></select></div>
 <div class="f12 hand-panel">
   <label>手書きメモ（Apple Pencil専用）</label>
-  <div class="toolbar"><label>色<select id="penColor"><option value="#111827">黒</option><option value="#c62828">赤</option><option value="#ffffff">消しゴム</option></select></label><label>太さ<select id="penWidth"><option value="3">細</option><option value="6" selected>中</option><option value="12">太</option></select></label></div><div id="handScroll"><canvas id="handCanvas" width="1200" height="1600"></canvas></div><button type="button" id="morePaper">＋ 用紙を延長</button>
+  <div class="toolbar" id="handTools"><button type="button" id="handPen" aria-pressed="true">ペン・消しゴム</button><button type="button" id="handSelect" aria-pressed="false">範囲選択・移動</button><label>色<select id="penColor"><option value="#111827">黒</option><option value="#c62828">赤</option><option value="#ffffff">消しゴム</option></select></label><label>太さ<select id="penWidth"><option value="3">細</option><option value="6" selected>中</option><option value="12">太</option></select></label></div>
+  <div class="note" id="handToolHelp" style="margin-bottom:6px">Apple Pencilで記入、指でスクロール。</div>
+  <div id="handScroll"><div id="handSurface"><canvas id="handCanvas" width="1200" height="1600"></canvas><div id="handSelection" aria-hidden="true"></div></div></div><button type="button" id="morePaper">＋ 用紙を延長</button>
   <div class="toolbar" style="margin-top:10px">
     <button type="button" onclick="if(confirm('手書きメモを全消去しますか？'))clearHandCanvas()">手書きをクリア</button>
     <button type="button" onclick="prepareVisitChatGPT()">① ChatGPT整理用を作成</button>
@@ -85,6 +95,10 @@ section{display:none}section.active{display:block}.metric{font-size:30px;font-we
   </div>
   <div class="ai-status" id="handStatus">Apple Pencilで記入し、指で上下にスクロールします。</div>
 </div>
+<div class="f12"><b>顧問の先生の連絡先</b></div>
+<div class="f6"><label for="vAdvisorPhone">携帯番号</label><input id="vAdvisorPhone" type="tel" autocomplete="off" placeholder="090-1234-5678"></div>
+<div class="f6"><label for="vAdvisorEmail">メールアドレス</label><input id="vAdvisorEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example@school.jp"></div>
+<div class="f12 toolbar"><button type="button" onclick="saveVisitContacts()">連絡先だけ保存</button><span class="note">ログ追加でも高校情報に保存します。専用欄の内容はChatGPT整理用の文面に含めません。</span></div>
 <div class="f12"><label>今回の目的</label><textarea id="vPurpose" placeholder="例：顧問挨拶、2年生候補の確認、進路希望の聞き取り"></textarea></div>
 <div class="f12"><label>面談・視察メモ</label><textarea id="vMemo" placeholder="高校情報を確認しながら、選手・顧問・チームの状況を記録"></textarea></div>
 <div class="f12"><label>候補選手・気になった選手</label><textarea id="vCandidates" placeholder="氏名、学年、身長、ポジション、特徴、進路希望など"></textarea></div>
@@ -263,27 +277,116 @@ async function shareLatestJson(){
  alert('共有シートを利用できないためJSONをダウンロードしました。ファイルAppからiCloud Driveへ保存してください。');
 }
 const handCanvas=document.getElementById('handCanvas');
-const handCtx=handCanvas.getContext('2d',{alpha:false});
+const handCtx=handCanvas.getContext('2d');
+const handSelection=document.getElementById('handSelection');
 const handDraftKey='oecuRecruitHandDraftV1';
-let handStrokes=[],currentStroke=null,activePointerId=null,mode='';
-function pointOnCanvas(e){const r=handCanvas.getBoundingClientRect();return {x:(e.clientX-r.left)*handCanvas.width/r.width,y:(e.clientY-r.top)*handCanvas.height/r.height}}
-function segment(s,a,b){handCtx.strokeStyle=s.color;handCtx.lineWidth=s.width;handCtx.lineCap='round';handCtx.lineJoin='round';handCtx.beginPath();handCtx.moveTo(a.x,a.y);handCtx.lineTo(b.x+(a===b?0.01:0),b.y);handCtx.stroke()}
-function redrawHandStrokes(){handCtx.fillStyle='#fff';handCtx.fillRect(0,0,handCanvas.width,handCanvas.height);for(const s of handStrokes){const p=s.points;if(!p.length)continue;segment(s,p[0],p[0]);for(let i=1;i<p.length;i++)segment(s,p[i-1],p[i])}}
+let handStrokes=[],currentStroke=null,activePointerId=null,mode='',handTool='pen',selectedRect=null,handGesture=null;
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function pointOnCanvas(e){const r=handCanvas.getBoundingClientRect();return {x:clamp((e.clientX-r.left)*handCanvas.width/r.width,0,handCanvas.width),y:clamp((e.clientY-r.top)*handCanvas.height/r.height,0,handCanvas.height)}}
+function segment(s,a,b){
+ handCtx.globalCompositeOperation=s.color==='#ffffff'?'destination-out':'source-over';
+ handCtx.strokeStyle=s.color;handCtx.lineWidth=s.width;handCtx.lineCap='round';handCtx.lineJoin='round';
+ handCtx.beginPath();handCtx.moveTo(a.x,a.y);handCtx.lineTo(b.x+(a===b?0.01:0),b.y);handCtx.stroke();
+ handCtx.globalCompositeOperation='source-over';
+}
+// Keep a move as a small replayable operation, not a bitmap in localStorage.
+function copyHandRegion(rect){
+ const c=document.createElement('canvas');c.width=rect.w;c.height=rect.h;
+ c.getContext('2d').drawImage(handCanvas,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);return c;
+}
+function validHandMove(o){
+ return [o.x,o.y,o.w,o.h,o.toX,o.toY].every(Number.isInteger)&&o.w>0&&o.h>0&&
+ o.x>=0&&o.y>=0&&o.toX>=0&&o.toY>=0&&Math.max(o.x,o.toX)+o.w<=handCanvas.width&&Math.max(o.y,o.toY)+o.h<=handCanvas.height;
+}
+function replayHandMove(o){
+ if(!validHandMove(o))return;
+ const c=copyHandRegion(o);handCtx.clearRect(o.x,o.y,o.w,o.h);handCtx.drawImage(c,o.toX,o.toY);c.width=c.height=0;
+}
+function redrawHandStrokes(){
+ handCtx.globalCompositeOperation='source-over';handCtx.clearRect(0,0,handCanvas.width,handCanvas.height);
+ for(const s of handStrokes){
+  if(s.kind==='move'){replayHandMove(s);continue}
+  const p=s.points;if(!Array.isArray(p)||!p.length)continue;
+  segment(s,p[0],p[0]);for(let i=1;i<p.length;i++)segment(s,p[i-1],p[i]);
+ }
+}
 function saveHandDraft(){try{localStorage.setItem(handDraftKey,JSON.stringify({school:vSchool.value,date:vDate.value,height:handCanvas.height,strokes:handStrokes}));handStatus.textContent='手書き下書き保存済み'}catch(e){handStatus.textContent='端末保存に失敗しました。メモを消さず整理してください。'}}
-function restoreHandDraft(){try{const d=JSON.parse(localStorage.getItem(handDraftKey)||'null');if(d?.strokes?.length){handCanvas.height=Math.max(1600,Math.min(9600,d.height||1600));handStrokes=d.strokes.map(s=>Array.isArray(s)?{color:'#111827',width:5,points:s}:s);redrawHandStrokes()}}catch(e){console.warn(e)}}
-function begin(e,id,m){if(currentStroke)return;activePointerId=id;mode=m;const p=pointOnCanvas(e),color=document.getElementById('penColor').value;currentStroke={color,width:color==='#ffffff'?36:Number(document.getElementById('penWidth').value),points:[p]};handStrokes.push(currentStroke);segment(currentStroke,p,p)}
-function move(e){if(!currentStroke)return;const p=pointOnCanvas(e),ps=currentStroke.points;segment(currentStroke,ps[ps.length-1],p);ps.push(p)}
-function finish(){if(!currentStroke)return;activePointerId=null;currentStroke=null;mode='';saveHandDraft()}
+function restoreHandDraft(){try{const d=JSON.parse(localStorage.getItem(handDraftKey)||'null');if(d?.strokes?.length){handCanvas.height=Math.max(1600,Math.min(9600,d.height||1600));handStrokes=d.strokes.map(s=>Array.isArray(s)?{color:'#111827',width:5,points:s}:s).filter(s=>s&&typeof s==='object');redrawHandStrokes()}}catch(e){console.warn(e)}}
+function paintSelection(rect,image=null){
+ if(!rect){handSelection.style.display='none';handSelection.replaceChildren();return}
+ handSelection.style.display='block';handSelection.style.left=(100*rect.x/handCanvas.width)+'%';handSelection.style.top=(100*rect.y/handCanvas.height)+'%';
+ handSelection.style.width=(100*rect.w/handCanvas.width)+'%';handSelection.style.height=(100*rect.h/handCanvas.height)+'%';
+ if(image){if(handSelection.firstChild!==image)handSelection.replaceChildren(image)}else if(handSelection.firstChild)handSelection.replaceChildren();
+}
+function setHandTool(tool){
+ finish();handTool=tool;selectedRect=null;paintSelection(null);
+ document.getElementById('handPen').setAttribute('aria-pressed',String(tool==='pen'));document.getElementById('handSelect').setAttribute('aria-pressed',String(tool==='select'));
+ document.getElementById('handToolHelp').textContent=tool==='select'?'Apple Pencilで四角く囲み、枠内をドラッグして移動。指はスクロール。':'Apple Pencilで記入、指でスクロール。';
+ handCanvas.style.cursor=tool==='select'?'move':'crosshair';
+}
+function regionBetween(a,b){
+ const x=Math.floor(Math.min(a.x,b.x)),y=Math.floor(Math.min(a.y,b.y));
+ return {x,y,w:Math.ceil(Math.max(a.x,b.x))-x,h:Math.ceil(Math.max(a.y,b.y))-y};
+}
+function begin(e,id,m){
+ if(activePointerId!==null)return;
+ const p=pointOnCanvas(e);
+ if(handTool==='select'){
+  const r=selectedRect;
+  if(r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h){
+   const image=copyHandRegion(r);handGesture={kind:'move',anchor:p,source:{...r},target:{...r},image};
+   handCtx.clearRect(r.x,r.y,r.w,r.h);paintSelection(r,image);
+  }else{handGesture={kind:'select',anchor:p};selectedRect=null;paintSelection(null)}
+ }else{
+  const color=document.getElementById('penColor').value;
+  currentStroke={color,width:color==='#ffffff'?36:Number(document.getElementById('penWidth').value),points:[p]};handStrokes.push(currentStroke);segment(currentStroke,p,p);
+ }
+ activePointerId=id;mode=m;
+}
+function move(e){
+ const p=pointOnCanvas(e);
+ if(currentStroke){const ps=currentStroke.points;segment(currentStroke,ps[ps.length-1],p);ps.push(p);return}
+ if(!handGesture)return;
+ const g=handGesture;
+ if(g.kind==='select'){selectedRect=regionBetween(g.anchor,p);if(selectedRect.w&&selectedRect.h)paintSelection(selectedRect);else paintSelection(null)}
+ else{
+  const r=g.source;g.target={...r,x:clamp(Math.round(r.x+p.x-g.anchor.x),0,handCanvas.width-r.w),y:clamp(Math.round(r.y+p.y-g.anchor.y),0,handCanvas.height-r.h)};
+  paintSelection(g.target,g.image);
+ }
+}
+function finish(cancel=false){
+ if(activePointerId===null)return;
+ activePointerId=null;mode='';
+ if(currentStroke){currentStroke=null;saveHandDraft();return}
+ const g=handGesture;handGesture=null;
+ if(!g)return;
+ if(g.kind==='select'){
+  if(cancel||!selectedRect||selectedRect.w<4||selectedRect.h<4)selectedRect=null;
+  paintSelection(selectedRect);return;
+ }
+ const r=g.source,t=cancel?r:g.target;
+ handCtx.drawImage(g.image,t.x,t.y);selectedRect=t;paintSelection(t);g.image.width=g.image.height=0;
+ if(!cancel&&(r.x!==t.x||r.y!==t.y)){
+  handStrokes.push({kind:'move',...r,toX:t.x,toY:t.y});saveHandDraft();
+ }
+}
 function initHandCanvas(){redrawHandStrokes();const opt={passive:false};
-document.getElementById('morePaper').addEventListener('click',()=>{finish();if(handCanvas.height>=9600)return alert('用紙の上限です。先にメモを整理してください。');handCanvas.height+=1600;redrawHandStrokes();saveHandDraft()});
-handCanvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||currentStroke)return;e.preventDefault();begin(e,e.pointerId,'pointer');try{handCanvas.setPointerCapture(e.pointerId)}catch{}},opt);
-handCanvas.addEventListener('pointermove',e=>{if(mode!=='pointer'||e.pointerId!==activePointerId)return;e.preventDefault();const es=e.getCoalescedEvents?.()||[];for(const ev of es.length?es:[e])move(ev)},opt);
-for(const n of ['pointerup','pointercancel','lostpointercapture'])handCanvas.addEventListener(n,e=>{if(mode==='pointer'&&e.pointerId===activePointerId)finish()});
-handCanvas.addEventListener('touchstart',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();begin(t,t.identifier,'touch')}},opt);
-handCanvas.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();if(mode==='touch'&&t.identifier===activePointerId)move(t)}},opt);
-for(const n of ['touchend','touchcancel'])handCanvas.addEventListener(n,e=>{if(mode==='touch'&&Array.from(e.changedTouches).some(t=>t.identifier===activePointerId))finish()},opt);
-handCanvas.addEventListener('contextmenu',e=>e.preventDefault())}
-function clearHandCanvas(){handStrokes=[];currentStroke=null;activePointerId=null;mode='';handCanvas.height=1600;localStorage.removeItem(handDraftKey);redrawHandStrokes();document.getElementById('handScroll').scrollTop=0;handStatus.textContent='手書きメモをクリアしました。'}
+ document.getElementById('handPen').addEventListener('click',()=>setHandTool('pen'));
+ document.getElementById('handSelect').addEventListener('click',()=>setHandTool('select'));
+ for(const id of ['penColor','penWidth'])document.getElementById(id).addEventListener('change',()=>setHandTool('pen'));
+ document.getElementById('morePaper').addEventListener('click',()=>{finish();if(handCanvas.height>=9600)return alert('用紙の上限です。先にメモを整理してください。');handCanvas.height+=1600;redrawHandStrokes();paintSelection(selectedRect);saveHandDraft()});
+ handCanvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||activePointerId!==null)return;e.preventDefault();begin(e,e.pointerId,'pointer');try{handCanvas.setPointerCapture(e.pointerId)}catch{}},opt);
+ handCanvas.addEventListener('pointermove',e=>{if(mode!=='pointer'||e.pointerId!==activePointerId)return;e.preventDefault();const es=e.getCoalescedEvents?.()||[];for(const ev of es.length?es:[e])move(ev)},opt);
+ for(const n of ['pointerup','pointercancel','lostpointercapture'])handCanvas.addEventListener(n,e=>{if(mode==='pointer'&&e.pointerId===activePointerId){if(n==='pointerup'&&handGesture)move(e);finish(n!=='pointerup')}});
+ handCanvas.addEventListener('touchstart',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();begin(t,t.identifier,'touch')}},opt);
+ handCanvas.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>t.touchType==='stylus');if(t){e.preventDefault();if(mode==='touch'&&t.identifier===activePointerId)move(t)}},opt);
+ for(const n of ['touchend','touchcancel'])handCanvas.addEventListener(n,e=>{if(mode==='touch'){const t=Array.from(e.changedTouches).find(t=>t.identifier===activePointerId);if(t){e.preventDefault();if(n==='touchend'&&handGesture)move(t);finish(n!=='touchend')}}},opt);
+ handCanvas.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function clearHandCanvas(){
+ finish(true);handStrokes=[];currentStroke=null;activePointerId=null;mode='';handGesture=null;selectedRect=null;paintSelection(null);handCanvas.height=1600;
+ localStorage.removeItem(handDraftKey);redrawHandStrokes();setHandTool('pen');document.getElementById('handScroll').scrollTop=0;handStatus.textContent='手書きメモをクリアしました。'
+}
 function copyText(text){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return Promise.resolve()}
 function getAppSettings(){
  try{
@@ -470,14 +573,22 @@ function visitPrompt(){const s=schools.find(x=>x.name===vSchool.value)||{};retur
  'Recruit Boardへコピーするため、JSONコードブロックの後には説明文を書かないでください。',
  'JSONファイルの作成やダウンロードリンクは不要です。'
 ].join('\n')}
-function canvasBlob(){return new Promise(resolve=>handCanvas.toBlob(resolve,'image/png'))}
+function canvasBlob(){
+ finish();
+ return new Promise(resolve=>{
+  // The live canvas is transparent for cut-and-move; export on white for OCR.
+  const c=document.createElement('canvas');c.width=handCanvas.width;c.height=handCanvas.height;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(handCanvas,0,0);
+  c.toBlob(blob=>{c.width=c.height=0;resolve(blob)},'image/png');
+ });
+}
 async function prepareVisitChatGPT(){
  if(!handStrokes.length)return alert('手書きメモがありません。');
  const fixed=loadChatGPTFixedUrl();
  if(!fixed){showTab('data');setTimeout(()=>document.getElementById('chatgptFixedUrl')?.focus(),100);return alert('最初にChatGPT固定会話URLを登録してください。登録は1回だけです。');}
  await copyText(visitPrompt());
  setPendingChatGPT('visit');
- const blob=await canvasBlob();const file=new File([blob],'visit-handwriting-'+(vDate.value||new Date().toISOString().slice(0,10))+'.png',{type:'image/png'});
+ const blob=await canvasBlob();if(!blob)return alert('手書き画像の作成に失敗しました。メモは残っています。');const file=new File([blob],'visit-handwriting-'+(vDate.value||new Date().toISOString().slice(0,10))+'.png',{type:'image/png'});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'訪問手書きメモ'});aiVisitState.textContent='共有済';alert('整理用プロンプトはコピー済みです。ChatGPTで画像を添付して実行し、作成された oecu-visit-result.json をファイルAppへ保存してください。');return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);window.open(fixed,'oecuRecruitChatGPT');aiVisitState.textContent='ChatGPT用作成済';alert('手書きPNGを保存し、整理用プロンプトをコピーしました。ChatGPTで実行し、作成された oecu-visit-result.json をファイルAppへ保存してください。');
 }
@@ -559,20 +670,30 @@ function applyChatGPTJson(){
  closeJsonPaste();
 }
 function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function advisorContactHtml(s){
+ if(!s.advisor_phone&&!s.advisor_email)return '';
+ return '<div class="contact-details"><b>顧問の先生の連絡先</b>'+
+ (s.advisor_phone?'<div>携帯: '+esc(s.advisor_phone)+'</div>':'')+
+ (s.advisor_email?'<div>メール: '+esc(s.advisor_email)+'</div>':'')+'</div>';
+}
 function render(){
  mSchools.textContent=schools.length;mPlayers.textContent=players.length;mVisits.textContent=visits.length;
  const now=new Date(),limit=new Date(Date.now()+30*864e5);
  const ups=visits.filter(v=>v.type==='訪問予定'&&new Date(v.date)>=new Date(now.toDateString())&&new Date(v.date)<=limit).sort((a,b)=>a.date.localeCompare(b.date));
  mUpcoming.textContent=ups.length;upcoming.innerHTML=ups.length?ups.map(v=>'<div class="item"><b>'+esc(v.date)+' '+esc(v.school)+'</b><p>'+esc(v.memo||'')+'</p></div>').join(''):'<p class="muted">予定はありません。</p>';
- schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><div class="toolbar"><button onclick="editSchool('+i+')">編集</button><button class="danger" onclick="deleteSchool('+i+')">削除</button></div></div><p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'')+'</p><p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'')+'</p><p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p><p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p><p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p><p><b>総合判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'')+'</p></div>').join('');
- const opts=schools.map(s=>'<option>'+esc(s.name)+'</option>').join('');vSchool.innerHTML=opts;pSchool.innerHTML=opts;updateVisitSchoolInfo();
- visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
+ schoolCards.innerHTML=schools.map((s,i)=>'<div class="item"><div class="row"><div><b>'+esc(s.name)+'</b>'+(s.formal_name&&s.formal_name!==s.name?'<div class="note">'+esc(s.formal_name)+'</div>':'')+'<div class="pill">'+esc(s.tier||'観察')+'</div></div><div class="toolbar"><button onclick="editSchool('+i+')">編集</button><button class="danger" onclick="deleteSchool('+i+')">削除</button></div></div>'+advisorContactHtml(s)+'<p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'')+'</p><p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'')+'</p><p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p><p><b>学科・専攻マッチング</b><br>'+esc(s.academic_match||'未評価')+'</p><p><b>男子バス部マッチング</b><br>'+esc(s.basketball_match||'未評価')+'</p><p><b>総合判断</b><br>'+esc(s.recruit_summary||s.recruit_angle||s.angle||'')+'</p></div>').join('');
+ const selectedSchool=vSchool.value,selectedPlayerSchool=pSchool.value;
+ const opts=schools.map(s=>'<option>'+esc(s.name)+'</option>').join('');vSchool.innerHTML=opts;pSchool.innerHTML=opts;
+ if(schools.some(s=>s.name===selectedSchool))vSchool.value=selectedSchool;
+ if(schools.some(s=>s.name===selectedPlayerSchool))pSchool.value=selectedPlayerSchool;
+ updateVisitSchoolInfo();
+ visitTable.innerHTML='<div class="tablewrap"><table><thead><tr><th>日付</th><th>高校</th><th>種別</th><th>顧問の連絡先</th><th>目的</th><th>記録</th><th>候補選手</th><th>次回</th><th></th></tr></thead><tbody>'+visits.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+esc(v.school)+'</td><td>'+esc(v.type)+'</td><td class="contact-details">'+(v.advisor_phone?'携帯: '+esc(v.advisor_phone):'')+(v.advisor_phone&&v.advisor_email?'<br>':'')+(v.advisor_email?'メール: '+esc(v.advisor_email):'')+'</td><td>'+esc(v.purpose||'')+'</td><td>'+esc(v.memo||'')+'</td><td>'+esc(v.candidates||'')+'</td><td>'+esc(v.next_action||v.nextAction||'')+'</td><td><button class="danger" onclick="delVisit(\''+esc(v.id)+'\')">削除</button></td></tr>').join('')+'</tbody></table></div>';
  playerCards.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div class="row"><div><b>'+esc(p.name||'未入力')+'</b><div class="note">'+esc(p.school||'')+' / '+esc(p.grade||'')+' / '+esc(p.position||'')+'</div></div><button onclick="editPlayer('+i+')">編集</button></div><p>進学見込み <b>'+esc(p.uniProbability??'-')+'%</b> / 入部見込み <b>'+esc(p.clubProbability??'-')+'%</b></p><p class="note">'+esc(p.major||'志望未定')+'<br>次回 '+esc(p.followDate||'未設定')+' '+esc(p.nextAction||'')+'</p></div>').join(''):'<p class="muted">候補選手は未登録です。</p>';
 }
 let editingSchool=-1;
 function newSchool(){
  editingSchool=-1;
- ['sName','sFormalName','sProfile','sResults','sNotable','sAcademicMatch','sBasketMatch','sRecruitSummary'].forEach(id=>document.getElementById(id).value='');
+ ['sName','sFormalName','sProfile','sResults','sNotable','sAcademicMatch','sBasketMatch','sRecruitSummary','sAdvisorPhone','sAdvisorEmail'].forEach(id=>document.getElementById(id).value='');
  updateSchoolPromptPreview();
  schoolEditor.style.display='block';
  schoolEditor.scrollIntoView({behavior:'smooth'});
@@ -588,12 +709,16 @@ function editSchool(i){
  sAcademicMatch.value=s.academic_match||'';
  sBasketMatch.value=s.basketball_match||'';
  sRecruitSummary.value=s.recruit_summary||s.recruit_angle||s.angle||'';
+ sAdvisorPhone.value=s.advisor_phone||'';
+ sAdvisorEmail.value=s.advisor_email||'';
  updateSchoolPromptPreview();
  schoolEditor.style.display='block';
  schoolEditor.scrollIntoView({behavior:'smooth'});
 }
 function saveSchool(){
+ if(sAdvisorEmail.value.trim()&&!sAdvisorEmail.checkValidity())return sAdvisorEmail.reportValidity();
  const s={
+  ...(editingSchool>=0?schools[editingSchool]:{}),
   name:sName.value.trim(),
   formal_name:sFormalName.value.trim(),
   tier:sTier.value,
@@ -603,6 +728,8 @@ function saveSchool(){
   academic_match:sAcademicMatch.value.trim(),
   basketball_match:sBasketMatch.value.trim(),
   recruit_summary:sRecruitSummary.value.trim(),
+  advisor_phone:sAdvisorPhone.value.trim(),
+  advisor_email:sAdvisorEmail.value.trim(),
   updated_at:new Date().toISOString()
  };
  if(!s.name)return alert('高校名を入力してください');
@@ -624,13 +751,38 @@ function deleteSchool(i){
  persist();
 }
 function searchSchoolWeb(){const q=sName.value.trim();if(!q)return alert('高校名を入力してください');['男子バスケットボール部 戦績','バスケットボール インターハイ ウインターカップ 新人戦','男子バスケットボール部 公式'].forEach(k=>window.open('https://www.google.com/search?q='+encodeURIComponent(q+' '+k),'_blank','noopener'))}
+let visitContactSchool=null,visitContactBaseline={phone:'',email:''};
+function syncVisitContactFields(s){
+ const name=s?.name||'';
+ // Preserve unsaved text during unrelated renders but never carry it to another school.
+ if(name!==visitContactSchool||(vAdvisorPhone.value===visitContactBaseline.phone&&vAdvisorEmail.value===visitContactBaseline.email)){
+  vAdvisorPhone.value=s?.advisor_phone||'';vAdvisorEmail.value=s?.advisor_email||'';
+  visitContactSchool=name;visitContactBaseline={phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
+ }
+}
+function readVisitContacts(){
+ if(vAdvisorEmail.value.trim()&&!vAdvisorEmail.checkValidity()){vAdvisorEmail.reportValidity();return null}
+ return {advisor_phone:vAdvisorPhone.value.trim(),advisor_email:vAdvisorEmail.value.trim()};
+}
+function updateSchoolContacts(s,contacts){
+ if(s.advisor_phone!==contacts.advisor_phone||s.advisor_email!==contacts.advisor_email){
+  Object.assign(s,contacts,{updated_at:new Date().toISOString()});
+ }
+ vAdvisorPhone.value=contacts.advisor_phone;vAdvisorEmail.value=contacts.advisor_email;
+ visitContactBaseline={phone:vAdvisorPhone.value,email:vAdvisorEmail.value};
+}
+function saveVisitContacts(){
+ const s=schools.find(x=>x.name===vSchool.value);if(!s)return alert('高校を選択してください。');
+ const contacts=readVisitContacts();if(!contacts)return;
+ updateSchoolContacts(s,contacts);persist();alert('高校情報に連絡先を保存しました。iCloudへ最新JSONを保存してください。');
+}
 function updateVisitSchoolInfo(){
  const box=document.getElementById('visitSchoolInfo');
- if(!box||!vSchool.value)return;
- const s=schools.find(x=>x.name===vSchool.value);
+ const s=schools.find(x=>x.name===vSchool.value);syncVisitContactFields(s);
+ if(!box)return;
  if(!s){box.innerHTML='<p class="muted">高校情報がありません。</p>';return}
  box.innerHTML=
-  '<div class="row"><div><b style="font-size:18px">'+esc(s.name)+'</b><div class="pill">'+esc(s.tier||'')+'</div></div><button onclick="showTab(\'schools\')">高校情報を編集</button></div>'+
+  '<div class="row"><div><b style="font-size:18px">'+esc(s.name)+'</b><div class="pill">'+esc(s.tier||'')+'</div></div><button onclick="showTab(\'schools\')">高校情報を編集</button></div>'+advisorContactHtml(s)+
   '<p><b>チーム概要</b><br>'+esc(s.team_profile||s.system||s.feature||'未登録')+'</p>'+
   '<p><b>直近戦績</b><br>'+esc(s.recent_results||s.results||'未登録')+'</p>'+
   '<p><b>注目選手</b><br>'+esc(s.notable_players||'確認できず')+'</p>'+
@@ -652,7 +804,10 @@ function copySchoolInfoToMemo(){
 }
 function addVisit(){
  if(!vSchool.value||!vDate.value)return alert('高校と日付を入力してください');
+ const contacts=readVisitContacts();if(!contacts)return;
+ const school=schools.find(s=>s.name===vSchool.value);
  visits.push({
+  ...contacts,
   id:crypto.randomUUID(),
   school:vSchool.value,
   date:vDate.value,
@@ -663,9 +818,10 @@ function addVisit(){
   next_action:vNextAction.value.trim(),
   created_at:new Date().toISOString()
  });
+ if(school)updateSchoolContacts(school,contacts);
+ persist();
  vPurpose.value='';vMemo.value='';vCandidates.value='';vNextAction.value='';
  clearHandCanvas();
- persist();
 }
 function delVisit(id){if(confirm('削除しますか？')){visits=visits.filter(v=>v.id!==id);persist()}}
 let editingPlayer=-1;
@@ -709,7 +865,7 @@ function importAll(e){
 }
 Object.assign(window,{
  showTab,newSchool,editSchool,saveSchool,deleteSchool,searchSchoolWeb,prepareSchoolChatGPT,updateSchoolPromptPreview,
- updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,
+ updateVisitSchoolInfo,copySchoolInfoToMemo,addVisit,delVisit,saveVisitContacts,
  newPlayer,editPlayer,calcPlayer,savePlayer,exportAll,importAll,shareLatestJson,clearLocalData,
  clearHandCanvas,prepareVisitChatGPT,openJsonPaste,closeJsonPaste,applyChatGPTJson,importChatGPTResultFile,importPendingChatGPTResult,
  saveChatGPTFixedUrl,openFixedChatGPT,hideChatGPTReturnPanel,importChatGPTClipboard,importPendingChatGPTClipboard,
